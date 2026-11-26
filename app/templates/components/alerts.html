@@ -1,0 +1,22 @@
+<!-- ═══ Flash Notification Alerts ═══ -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-3">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show d-flex align-items-center gap-2 shadow-sm" role="alert">
+          {% if category == 'success' %}
+            <i data-lucide="check-circle" style="width:20px;height:20px;flex-shrink:0;"></i>
+          {% elif category == 'danger' or category == 'error' %}
+            <i data-lucide="alert-circle" style="width:20px;height:20px;flex-shrink:0;"></i>
+          {% elif category == 'warning' %}
+            <i data-lucide="alert-triangle" style="width:20px;height:20px;flex-shrink:0;"></i>
+          {% else %}
+            <i data-lucide="info" style="width:20px;height:20px;flex-shrink:0;"></i>
+          {% endif %}
+          <div class="flex-grow-1">{{ message }}</div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}

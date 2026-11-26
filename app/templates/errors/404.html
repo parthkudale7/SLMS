@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — 404 — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center my-5">
+  <div style="max-width:520px;margin:0 auto;padding:3rem 2rem;background:#fff;border-radius:var(--radius-2xl);box-shadow:var(--shadow-lg);border:1px solid var(--color-border);">
+    <div style="width:64px;height:64px;background:rgba(74,144,217,0.1);color:var(--color-secondary);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:1.5rem;">
+      <i data-lucide="help-circle" style="width:32px;height:32px;"></i>
+    </div>
+    <h1 class="h3 fw-bold mb-2" style="color:var(--color-primary);">404 &bull; Page Not Found</h1>
+    <p class="text-muted mb-4">
+      The requested page could not be located. It may have moved or does not exist.
+    </p>
+    <div class="d-flex justify-content-center gap-3">
+      <a href="{{ url_for('public.index') }}" class="btn-primary-custom">
+        <i data-lucide="home" style="width:16px;height:16px;"></i>
+        Return to Home
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

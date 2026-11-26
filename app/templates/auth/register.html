@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Student Registration — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card auth-card-wide">
+
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <i data-lucide="graduation-cap" style="width:28px;height:28px;"></i>
+      </div>
+      <h1>Student Registration</h1>
+      <p>Register your student profile for institutional library access</p>
+    </div>
+
+    <!-- Registration Form -->
+    <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="row g-3">
+
+        <!-- Full Name -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.full_name.id }}" class="form-label">
+            <i data-lucide="user" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Full Name <span class="text-danger">*</span>
+          </label>
+          {{ form.full_name(class="form-control form-control-slms" + (" is-invalid" if form.full_name.errors else "")) }}
+          {% for error in form.full_name.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Roll Number -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.roll_number.id }}" class="form-label">
+            <i data-lucide="badge-check" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Student Roll Number <span class="text-danger">*</span>
+          </label>
+          {{ form.roll_number(class="form-control form-control-slms" + (" is-invalid" if form.roll_number.errors else "")) }}
+          {% for error in form.roll_number.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Email -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.email.id }}" class="form-label">
+            <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Institutional Email <span class="text-danger">*</span>
+          </label>
+          {{ form.email(class="form-control form-control-slms" + (" is-invalid" if form.email.errors else "")) }}
+          {% for error in form.email.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Phone Number -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.phone_number.id }}" class="form-label">
+            <i data-lucide="phone" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Phone Number <span class="text-muted small">(Optional)</span>
+          </label>
+          {{ form.phone_number(class="form-control form-control-slms" + (" is-invalid" if form.phone_number.errors else "")) }}
+          {% for error in form.phone_number.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Department -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.department.id }}" class="form-label">
+            <i data-lucide="building" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Department / Major <span class="text-danger">*</span>
+          </label>
+          {{ form.department(class="form-control form-control-slms" + (" is-invalid" if form.department.errors else "")) }}
+          {% for error in form.department.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Academic Year -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.academic_year.id }}" class="form-label">
+            <i data-lucide="calendar" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Academic Year / Class <span class="text-danger">*</span>
+          </label>
+          {{ form.academic_year(class="form-control form-control-slms" + (" is-invalid" if form.academic_year.errors else "")) }}
+          {% for error in form.academic_year.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Password -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.password.id }}" class="form-label">
+            <i data-lucide="lock" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Password <span class="text-danger">*</span>
+          </label>
+          <div class="password-input-group">
+            {{ form.password(class="form-control form-control-slms" + (" is-invalid" if form.password.errors else ""), id="regPasswordInput") }}
+            <button type="button" class="password-toggle-btn" id="toggleRegPwdBtn" aria-label="Toggle password visibility">
+              <i data-lucide="eye" id="toggleRegPwdIcon" style="width:18px;height:18px;"></i>
+            </button>
+          </div>
+          {% for error in form.password.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Confirm Password -->
+        <div class="col-md-6 form-group">
+          <label for="{{ form.confirm_password.id }}" class="form-label">
+            <i data-lucide="check" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            Confirm Password <span class="text-danger">*</span>
+          </label>
+          <div class="password-input-group">
+            {{ form.confirm_password(class="form-control form-control-slms" + (" is-invalid" if form.confirm_password.errors else ""), id="regConfirmPwdInput") }}
+            <button type="button" class="password-toggle-btn" id="toggleConfirmPwdBtn" aria-label="Toggle confirm password visibility">
+              <i data-lucide="eye" id="toggleConfirmPwdIcon" style="width:18px;height:18px;"></i>
+            </button>
+          </div>
+          {% for error in form.confirm_password.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+      </div>
+
+      <!-- Role Note -->
+      <div class="alert alert-light border small text-muted mt-3 mb-4 d-flex align-items-center gap-2">
+        <i data-lucide="info" style="width:18px;height:18px;flex-shrink:0;color:var(--color-secondary);"></i>
+        <div>Students are registered with the standard <strong>STUDENT</strong> role. Librarian and Administrator accounts are provisioned exclusively through authorized server administrative procedures.</div>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" class="btn-primary-custom w-100 justify-content-center py-2">
+        <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
+        Complete Registration
+      </button>
+    </form>
+
+    <!-- Footer -->
+    <div class="auth-footer">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign In</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    function setupToggle(btnId, inputId, iconId) {
+      const btn = document.getElementById(btnId);
+      const input = document.getElementById(inputId);
+      const icon = document.getElementById(iconId);
+      if (btn && input && icon) {
+        btn.addEventListener("click", () => {
+          const isPassword = input.getAttribute("type") === "password";
+          input.setAttribute("type", isPassword ? "text" : "password");
+          icon.setAttribute("data-lucide", isPassword ? "eye-off" : "eye");
+          if (typeof lucide !== "undefined") lucide.createIcons();
+        });
+      }
+    }
+    setupToggle("toggleRegPwdBtn", "regPasswordInput", "toggleRegPwdIcon");
+    setupToggle("toggleConfirmPwdBtn", "regConfirmPwdInput", "toggleConfirmPwdIcon");
+  });
+</script>
+{% endblock %}

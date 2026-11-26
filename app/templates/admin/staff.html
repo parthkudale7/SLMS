@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Manage Staff — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="container">
+
+    <!-- Header Navigation -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 mb-2">
+          <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+          Back to Dashboard
+        </a>
+        <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Manage Staff &amp; Librarians</h2>
+        <p class="text-muted small mb-0">Authorized Administrator Access Only &bull; Staff directory and access governance</p>
+      </div>
+      <div>
+        <button type="button" class="btn btn-primary-custom d-inline-flex align-items-center gap-1" onclick="alert('In-browser Librarian creation form will be unlocked in Phase 3. Please use the secure server CLI: flask create-librarian or python manage_users.py create-librarian during Phase 2.');">
+          <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+          Add New Librarian
+        </button>
+      </div>
+    </div>
+
+    <!-- Security & Architecture Information Notice -->
+    <div class="alert alert-info border-0 shadow-sm d-flex align-items-start gap-3 mb-4" style="background:rgba(74,144,217,0.12);color:var(--color-primary);">
+      <i data-lucide="shield-check" style="width:24px;height:24px;flex-shrink:0;color:var(--color-secondary);margin-top:2px;"></i>
+      <div class="small">
+        <strong>Architecture Notice (Phase 2 &rarr; Phase 3 Transition):</strong>
+        <p class="mb-1">
+          Librarian accounts are strictly segregated from public student registration. During Phase 2, initial staff accounts are provisioned via the secure server CLI to ensure maximum security.
+        </p>
+        <p class="mb-0">
+          In Phase 3, this screen will feature a full web-based modal form allowing authenticated administrators to create librarian accounts, assign library department desks, and manage permissions.
+        </p>
+      </div>
+    </div>
+
+    <!-- Active Librarians Table -->
+    <div class="card-custom p-0 overflow-hidden mb-4">
+      <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+        <h5 class="h6 fw-bold mb-0" style="color:var(--color-primary);">
+          <i data-lucide="users" style="width:18px;height:18px;display:inline-block;margin-right:6px;color:var(--color-secondary);"></i>
+          Registered Librarian Accounts ({{ librarians|length }})
+        </h5>
+        <span class="badge bg-secondary-subtle text-secondary border">Role: LIBRARIAN</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light text-muted small text-uppercase">
+            <tr>
+              <th class="ps-4">Staff Member</th>
+              <th>Email Address</th>
+              <th>Role</th>
+              <th>Account Status</th>
+              <th>Created Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for lib in librarians %}
+              <tr>
+                <td class="ps-4">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar avatar-sm bg-primary text-white" style="border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;">
+                      {{ lib.full_name[:2]|upper }}
+                    </div>
+                    <strong>{{ lib.full_name }}</strong>
+                  </div>
+                </td>
+                <td>{{ lib.email }}</td>
+                <td>
+                  <span class="badge badge-role-librarian">LIBRARIAN</span>
+                </td>
+                <td>
+                  {% if lib.is_active %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                  {% else %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Disabled</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small">
+                  {{ lib.created_at.strftime('%Y-%m-%d %H:%M') if lib.created_at else 'N/A' }}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">
+                  <i data-lucide="info" style="width:20px;height:20px;margin-bottom:6px;display:block;margin-left:auto;margin-right:auto;"></i>
+                  No librarian accounts registered yet. Use <code>flask create-librarian</code> to provision staff accounts.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

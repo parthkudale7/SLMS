@@ -1,0 +1,77 @@
+<!-- ═══ SLMS Navbar ═══ -->
+<nav class="navbar navbar-expand-lg navbar-slms fixed-top">
+  <div class="container">
+
+    <!-- Brand -->
+    <a class="navbar-brand navbar-brand-slms" href="{{ url_for('public.index') }}#home">
+      <span class="brand-icon">
+        <i data-lucide="book-open" style="width:20px;height:20px;"></i>
+      </span>
+      SLMS
+    </a>
+
+    <!-- Mobile toggler -->
+    <button class="navbar-toggler border-0 shadow-none" type="button"
+            data-bs-toggle="collapse" data-bs-target="#navbarMain"
+            aria-controls="navbarMain" aria-expanded="false"
+            aria-label="Toggle navigation">
+      <i data-lucide="menu" style="width:22px;height:22px;color:var(--color-primary);"></i>
+    </button>
+
+    <!-- Nav links -->
+    <div class="collapse navbar-collapse" id="navbarMain">
+      <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('public.index') }}#home">Home</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('public.index') }}#about">About</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('public.index') }}#features">Explore Books</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('public.index') }}#features">Features</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('public.index') }}#contact">Contact</a>
+        </li>
+      </ul>
+
+      <!-- User Auth Controls -->
+      <div class="d-flex align-items-center gap-2">
+        {% if current_user.is_authenticated %}
+          <!-- Role Dashboard Link -->
+          {% if current_user.role == 'ADMIN' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+              <i data-lucide="shield" style="width:16px;height:16px;"></i>
+              Admin Dashboard
+            </a>
+          {% elif current_user.role == 'LIBRARIAN' %}
+            <a href="{{ url_for('librarian.dashboard') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+              <i data-lucide="bookmark" style="width:16px;height:16px;"></i>
+              Staff Dashboard
+            </a>
+          {% else %}
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+              <i data-lucide="user" style="width:16px;height:16px;"></i>
+              My Dashboard
+            </a>
+          {% endif %}
+
+          <!-- Logout Button -->
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-login d-inline-flex align-items-center gap-1" title="Sign Out">
+            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+            Sign Out
+          </a>
+        {% else %}
+          <!-- Login Button -->
+          <a href="{{ url_for('auth.login') }}" class="btn btn-login d-inline-flex align-items-center gap-1">
+            <i data-lucide="log-in" style="width:16px;height:16px;"></i>
+            Sign In
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>

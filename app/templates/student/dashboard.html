@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="container">
+
+    <!-- Student Hero Banner -->
+    <div class="dashboard-hero">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="profile-badge badge-role-student">
+              <i data-lucide="graduation-cap" style="width:14px;height:14px;"></i>
+              Student Member
+            </span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+          </div>
+          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
+          <div class="d-flex flex-wrap gap-3 text-muted small mt-2">
+            <span>
+              <i data-lucide="badge-check" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
+              Roll: <strong>{{ student.roll_number if student else 'N/A' }}</strong>
+            </span>
+            <span>
+              <i data-lucide="building" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
+              Dept: <strong>{{ student.department if student else 'N/A' }}</strong>
+            </span>
+            <span>
+              <i data-lucide="calendar" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
+              Class: <strong>{{ student.academic_year if student else 'N/A' }}</strong>
+            </span>
+            <span>
+              <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
+              {{ user.email }}
+            </span>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+            Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Student Features Placeholders (Phase 3+) -->
+    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">My Library Services</h4>
+    <div class="row g-4">
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="book-open" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Currently Borrowed Books
+          </h5>
+          <p class="small text-muted mb-0">
+            View active issued books, return deadlines, and renewal options from your personal dashboard.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="search" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Search &amp; Reserve Books
+          </h5>
+          <p class="small text-muted mb-0">
+            Search library volumes by title, author, or subject, check availability, and place hold requests.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="clock" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Borrowing History
+          </h5>
+          <p class="small text-muted mb-0">
+            Review past loans, returned books, reading logs, and payment receipts for past overdue fees.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 6 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="sparkles" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            AI Book Recommendations
+          </h5>
+          <p class="small text-muted mb-0">
+            Personalized book suggestions curated based on your department, reading history, and academic interests.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="bell" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Due Date Notifications
+          </h5>
+          <p class="small text-muted mb-0">
+            Automated alerts for return dates, fine warnings, and reservation arrivals.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="user" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Profile &amp; Settings
+          </h5>
+          <p class="small text-muted mb-0">
+            Update personal contact details, phone number, notification preferences, and change password.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

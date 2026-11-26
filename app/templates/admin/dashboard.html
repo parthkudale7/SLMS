@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="container">
+
+    <!-- Admin Hero Banner -->
+    <div class="dashboard-hero">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="profile-badge badge-role-admin">
+              <i data-lucide="shield" style="width:14px;height:14px;"></i>
+              System Administrator
+            </span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+          </div>
+          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
+          <p class="text-muted small mb-0">
+            <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            {{ user.email }} &bull; Account ID: #{{ user.id }}
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+            Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-3 col-md-6">
+        <div class="card-custom">
+          <div class="card-icon" style="background:rgba(15,43,91,0.08);color:var(--color-primary);">
+            <i data-lucide="users"></i>
+          </div>
+          <h5 class="card-title h6 mb-1">Total Members</h5>
+          <p class="card-text small mb-0 text-muted">User accounts directory</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="card-custom">
+          <div class="card-icon" style="background:rgba(74,144,217,0.1);color:var(--color-secondary);">
+            <i data-lucide="book-copy"></i>
+          </div>
+          <h5 class="card-title h6 mb-1">Book Catalog</h5>
+          <p class="card-text small mb-0 text-muted">Titles &amp; accessions</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="card-custom">
+          <div class="card-icon" style="background:rgba(34,197,94,0.1);color:var(--color-success);">
+            <i data-lucide="arrow-left-right"></i>
+          </div>
+          <h5 class="card-title h6 mb-1">Circulation</h5>
+          <p class="card-text small mb-0 text-muted">Issues and returns</p>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <div class="card-custom">
+          <div class="card-icon" style="background:rgba(245,158,11,0.1);color:var(--color-warning);">
+            <i data-lucide="activity"></i>
+          </div>
+          <h5 class="card-title h6 mb-1">System Health</h5>
+          <p class="card-text small mb-0 text-muted">Database &amp; audit status</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Management Placeholders (Phase 3+) -->
+    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">Administrative Management</h4>
+    <div class="row g-4">
+
+      <!-- Manage Staff Card (Active Architecture for Phase 3+) -->
+      <div class="col-md-6 col-lg-4">
+        <div class="card-custom h-100 d-flex flex-column justify-content-between" style="border:1.5px solid var(--color-border);">
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle small">Phase 3 Interface Ready</span>
+              <span class="badge bg-light text-muted border">ADMIN ONLY</span>
+            </div>
+            <h5 class="h6 fw-semibold text-dark mb-2">
+              <i data-lucide="user-check" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+              Manage Staff &amp; Librarians
+            </h5>
+            <p class="small text-muted mb-3">
+              Review registered librarians and manage institutional staff accounts. In Phase 3, this section unlocks web-based staff onboarding.
+            </p>
+          </div>
+          <div>
+            <a href="{{ url_for('admin.manage_staff') }}" class="btn btn-sm btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-1">
+              <i data-lucide="users" style="width:14px;height:14px;"></i>
+              Open Staff Management
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="book-open" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Inventory Oversight
+          </h5>
+          <p class="small text-muted mb-0">
+            System-wide book master records, categories, shelf classifications, and stock auditing tools.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="sliders" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Circulation &amp; Fine Rules
+          </h5>
+          <p class="small text-muted mb-0">
+            Configure borrowing periods, maximum book limits per student, fine rates, and grace duration settings.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="graduation-cap" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Student Account Directory
+          </h5>
+          <p class="small text-muted mb-0">
+            Search student members, review borrowing history, clear dues, and verify student registrations.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 6 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="sparkles" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            AI Recommendation Engine
+          </h5>
+          <p class="small text-muted mb-0">
+            Machine learning model configuration for student reading recommendations and catalog intelligence.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 7 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="bar-chart-2" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            System Analytics &amp; Reports
+          </h5>
+          <p class="small text-muted mb-0">
+            Generate institutional reports on library utilization, most borrowed genres, and collection trends.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

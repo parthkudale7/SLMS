@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Librarian Dashboard — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+  <div class="container">
+
+    <!-- Librarian Hero Banner -->
+    <div class="dashboard-hero">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="profile-badge badge-role-librarian">
+              <i data-lucide="bookmark" style="width:14px;height:14px;"></i>
+              Library Staff
+            </span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+          </div>
+          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
+          <p class="text-muted small mb-0">
+            <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
+            {{ user.email }} &bull; Staff ID: #{{ user.id }}
+          </p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
+            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+            Sign Out
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Operations Placeholders (Phase 3+) -->
+    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">Daily Library Operations</h4>
+    <div class="row g-4">
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="arrow-up-right" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Issue Book Terminal
+          </h5>
+          <p class="small text-muted mb-0">
+            Issue books to registered students using roll number lookup, barcode scanning, and due date assignment.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="arrow-down-left" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Return Book Terminal
+          </h5>
+          <p class="small text-muted mb-0">
+            Process returned books, check condition, automatically calculate overdue fines, and return copies to shelves.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="book-plus" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Add New Book Record
+          </h5>
+          <p class="small text-muted mb-0">
+            Catalog new titles with ISBN, authors, publisher, edition, rack location, and total quantity copies.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="search" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Catalog &amp; Inventory Search
+          </h5>
+          <p class="small text-muted mb-0">
+            Quickly check book availability, current borrowers, reserved copies, and shelf locations.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="receipt" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Fine Collection &amp; Receipts
+          </h5>
+          <p class="small text-muted mb-0">
+            Collect pending overdue fines from students and issue digital payment receipts.
+          </p>
+        </div>
+      </div>
+
+      <div class="col-md-6 col-lg-4">
+        <div class="dashboard-card-placeholder">
+          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
+          <h5 class="h6 fw-semibold text-dark mb-2">
+            <i data-lucide="bell" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+            Overdue Reminders
+          </h5>
+          <p class="small text-muted mb-0">
+            Send digital notifications and due date reminders to students with active borrowings.
+          </p>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}
