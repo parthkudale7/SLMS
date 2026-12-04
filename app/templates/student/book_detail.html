@@ -1,0 +1,90 @@
+{% extends "student/base_student.html" %}
+{% block title %}{{ book.title }} — {{ app_name }}{% endblock %}
+{% block page_title %}Book Details{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+    <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+    Back to Browse Books
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-4">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-body d-flex flex-column align-items-center text-center">
+        {% if book.cover_image %}
+          <img src="{{ url_for('static', filename=book.cover_image) }}" alt="Cover of {{ book.title }}" class="book-cover-detail mb-3">
+        {% else %}
+          <div class="book-cover-detail-placeholder mb-3">
+            <i data-lucide="book-open" style="width:42px;height:42px;"></i>
+            <span class="small fw-medium">No Cover Available</span>
+          </div>
+        {% endif %}
+
+        {% if book.is_available %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle mb-2">Available for Borrowing</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle mb-2">Currently Out of Stock</span>
+        {% endif %}
+
+        <div class="small text-muted">
+          <strong>{{ book.available_copies }}</strong> of <strong>{{ book.total_copies }}</strong> physical copies on shelf
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h2 class="h5 fw-bold mb-0" style="color:var(--color-primary);">{{ book.title }}</h2>
+      </div>
+      <div class="admin-panel-body">
+        <dl class="row mb-0 g-3 small">
+          <dt class="col-sm-4 text-muted">Author</dt>
+          <dd class="col-sm-8 fw-semibold mb-0">{{ book.author }}</dd>
+
+          <dt class="col-sm-4 text-muted">ISBN</dt>
+          <dd class="col-sm-8 mb-0"><code>{{ book.isbn }}</code></dd>
+
+          <dt class="col-sm-4 text-muted">Category</dt>
+          <dd class="col-sm-8 mb-0">
+            <span class="badge bg-light text-dark border">{{ book.category.name if book.category else 'General' }}</span>
+          </dd>
+
+          <dt class="col-sm-4 text-muted">Publisher</dt>
+          <dd class="col-sm-8 mb-0">{{ book.publisher }}</dd>
+
+          <dt class="col-sm-4 text-muted">Publication Year</dt>
+          <dd class="col-sm-8 mb-0">{{ book.publication_year }}</dd>
+
+          <dt class="col-sm-4 text-muted">Availability</dt>
+          <dd class="col-sm-8 mb-0">
+            {% if book.is_available %}
+              <span class="text-success fw-semibold">{{ book.available_copies }} copy/copies available</span>
+            {% else %}
+              <span class="text-danger fw-semibold">All copies are currently checked out</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4 text-muted">Description</dt>
+          <dd class="col-sm-8 mb-0">
+            {% if book.description %}
+              <p class="mb-0 text-dark" style="white-space:pre-line;">{{ book.description }}</p>
+            {% else %}
+              <span class="text-muted fst-italic">No description provided.</span>
+            {% endif %}
+          </dd>
+        </dl>
+
+        <div class="alert alert-light border small mt-4 mb-0">
+          <i data-lucide="info" style="width:15px;height:15px;display:inline-block;margin-right:4px;"></i>
+          To borrow this book, visit the Library Circulation Desk with your Student ID (<strong>{{ student.display_student_id }}</strong>).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,308 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Student Profile — {{ student.user.full_name }} — {{ app_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+
+<div class="mb-3">
+  <a href="{{ url_for('admin.manage_students') }}"
+    class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+    <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+    Back to Manage Students
+  </a>
+</div>
+
+<!-- ═══ Profile Banner ═══ -->
+<section class="admin-welcome-banner">
+  <div class="d-flex align-items-center gap-3">
+    <div class="avatar avatar-lg bg-primary text-white">
+      {{ student.user.full_name[:2]|upper }}
+    </div>
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="badge bg-light text-dark border fw-semibold">{{ student.display_student_id }}</span>
+        {% if student.user.is_active %}
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Account</span>
+        {% else %}
+        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive Account</span>
+        {% endif %}
+      </div>
+      <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">{{ student.user.full_name }}</h2>
+      <p class="text-muted small mb-0">
+        {{ student.user.email }} &bull; Registered on {{ student.user.created_at.strftime('%Y-%m-%d %H:%M') if
+        student.user.created_at else 'N/A' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.edit_student', student_id=student.id) }}"
+      class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+      <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+      Edit Student
+    </a>
+    <button type="button"
+      class="btn btn-sm {% if student.user.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} d-inline-flex align-items-center gap-1 js-toggle-status-btn"
+      data-action-url="{{ url_for('admin.toggle_student_status', student_id=student.id) }}"
+      data-student-name="{{ student.user.full_name }}"
+      data-current-status="{{ 'active' if student.user.is_active else 'inactive' }}">
+      {% if student.user.is_active %}
+      <i data-lucide="user-x" style="width:14px;height:14px;"></i>
+      Deactivate Account
+      {% else %}
+      <i data-lucide="user-check" style="width:14px;height:14px;"></i>
+      Activate Account
+      {% endif %}
+    </button>
+  </div>
+</section>
+
+<!-- ═══ Borrowing Summary Cards ═══ -->
+<section class="mb-4" aria-label="Student Borrowing Summary">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books Borrowed</span>
+          <span class="stat-metric-icon stat-icon-blue">
+            <i data-lucide="book-open" style="width:20px;height:20px;"></i>
+          </span>
+        </div>
+        {% if borrowing.available %}
+        <div class="stat-metric-value">{{ borrowing.total_borrowed }}</div>
+        <div class="stat-metric-footer">Lifetime circulation transactions</div>
+        {% else %}
+        <div class="stat-metric-unavailable">
+          <i data-lucide="clock" style="width:14px;height:14px;"></i>
+          Not Available Yet
+        </div>
+        <div class="stat-metric-footer">Issue &amp; Return module not implemented yet</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Borrowed Books</span>
+          <span class="stat-metric-icon stat-icon-warning">
+            <i data-lucide="arrow-left-right" style="width:20px;height:20px;"></i>
+          </span>
+        </div>
+        {% if borrowing.available %}
+        <div class="stat-metric-value">{{ borrowing.currently_borrowed }}</div>
+        <div class="stat-metric-footer">Active unreturned loans</div>
+        {% else %}
+        <div class="stat-metric-unavailable">
+          <i data-lucide="clock" style="width:14px;height:14px;"></i>
+          Not Available Yet
+        </div>
+        <div class="stat-metric-footer">Issue &amp; Return module not implemented yet</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue Books</span>
+          <span class="stat-metric-icon stat-icon-danger">
+            <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
+          </span>
+        </div>
+        {% if borrowing.available %}
+        <div class="stat-metric-value">{{ borrowing.overdue_books }}</div>
+        <div class="stat-metric-footer">Loans past return due date</div>
+        {% else %}
+        <div class="stat-metric-unavailable">
+          <i data-lucide="clock" style="width:14px;height:14px;"></i>
+          Not Available Yet
+        </div>
+        <div class="stat-metric-footer">Issue &amp; Return module not implemented yet</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Details & Borrowing History ═══ -->
+<div class="row g-3 g-lg-4">
+  <div class="col-12 col-lg-5">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="id-card" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Student Information
+        </h3>
+      </div>
+      <div class="admin-panel-body">
+        <dl class="row mb-0 small">
+          <dt class="col-5 text-muted mb-3">Student ID</dt>
+          <dd class="col-7 fw-semibold mb-3">{{ student.display_student_id }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Full Name</dt>
+          <dd class="col-7 fw-semibold mb-3">{{ student.user.full_name }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Email Address</dt>
+          <dd class="col-7 mb-3 text-break">{{ student.user.email }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Roll Number</dt>
+          <dd class="col-7 fw-semibold mb-3">{{ student.roll_number }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Department</dt>
+          <dd class="col-7 mb-3">{{ student.department }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Academic Year</dt>
+          <dd class="col-7 mb-3">{{ student.academic_year }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Phone Number</dt>
+          <dd class="col-7 mb-3">{{ student.phone_number or 'Not provided' }}</dd>
+
+          <dt class="col-5 text-muted mb-3">Account Status</dt>
+          <dd class="col-7 mb-3">
+            {% if student.user.is_active %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+            {% else %}
+            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-5 text-muted mb-0">Registration Date</dt>
+          <dd class="col-7 mb-0">
+            {{ student.user.created_at.strftime('%Y-%m-%d %H:%M UTC') if student.user.created_at else 'N/A' }}
+          </dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="history" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Borrowing History
+        </h3>
+        {% if borrowing.available %}
+        <span class="status-pill-ready">Live Records</span>
+        {% else %}
+        <span class="status-pill-upcoming">Not Available Yet</span>
+        {% endif %}
+      </div>
+      <div class="admin-panel-body">
+        {% if borrowing.available %}
+          <div class="alert {% if borrowing.outstanding_fines_total and borrowing.outstanding_fines_total != '0.00' %}alert-danger{% else %}alert-light border{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 mb-3 small">
+            <div>
+              <strong>Outstanding Fines:</strong>
+              <span class="fw-bold">{{ borrowing.outstanding_fines_total or '0.00' }}</span>
+              <span class="text-muted ms-2">(Paid to date: {{ borrowing.total_fines_paid or '0.00' }})</span>
+            </div>
+            <div class="d-flex gap-2">
+              <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Current Loans: {{ borrowing.current_loans|length }}</span>
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Returned History: {{ borrowing.past_history|length }}</span>
+            </div>
+          </div>
+
+          {% if borrowing.history %}
+            <div class="table-responsive">
+              <table class="table admin-table mb-0">
+                <thead>
+                  <tr>
+                    <th>Tx ID</th>
+                    <th>Book</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Return Date</th>
+                    <th>Status</th>
+                    <th>Fine</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tx in borrowing.history %}
+                    <tr>
+                      <td>
+                        <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="fw-semibold text-decoration-none">
+                          {{ tx.transaction_code or ('#' ~ tx.id) }}
+                        </a>
+                      </td>
+                      <td>
+                        <div class="fw-medium">{{ tx.book_title or ('Book #' ~ tx.book_id) }}</div>
+                        {% if tx.book_isbn %}<code class="small text-muted">{{ tx.book_isbn }}</code>{% endif %}
+                      </td>
+                      <td class="text-nowrap small">{{ tx.issue_date }}</td>
+                      <td class="text-nowrap small">{{ tx.due_date }}</td>
+                      <td class="text-nowrap small">{{ tx.return_date or '—' }}</td>
+                      <td>
+                        {% if tx.status == 'RETURNED' %}
+                          <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                        {% elif tx.status == 'OVERDUE' %}
+                          <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue ({{ tx.overdue_days }}d)</span>
+                        {% else %}
+                          <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                        {% endif %}
+                      </td>
+                      <td class="small fw-semibold {% if tx.has_outstanding_fine %}text-danger{% endif %}">
+                        {{ tx.fine_amount or '0.00' }}
+                        {% if tx.has_outstanding_fine %}<div class="text-danger" style="font-size:0.7rem;">Unpaid: {{ tx.outstanding_fine }}</div>{% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="chart-empty-state">
+              <span class="chart-empty-icon">
+                <i data-lucide="book-open" style="width:22px;height:22px;"></i>
+              </span>
+              <p class="chart-empty-title">No Borrowing History</p>
+              <p class="chart-empty-desc">This student has no recorded borrowing transactions yet.</p>
+            </div>
+          {% endif %}
+        {% else %}
+        <div class="chart-empty-state">
+          <span class="chart-empty-icon">
+            <i data-lucide="clock" style="width:22px;height:22px;"></i>
+          </span>
+          <p class="chart-empty-title">Not Available Yet</p>
+          <p class="chart-empty-desc">
+            Borrowing history will appear here automatically once the Issue &amp; Return module is implemented.
+          </p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Account Activation/Deactivation Confirmation Modal ═══ -->
+<div class="modal fade" id="toggleStatusModal" tabindex="-1" aria-labelledby="toggleStatusModalLabel"
+  aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title fw-bold" id="toggleStatusModalLabel" style="color:var(--color-primary);">Confirm Account
+          Action</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="toggleStatusForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <div class="modal-body">
+          <p class="mb-2" id="toggleStatusMessage"></p>
+          <p class="small text-muted mb-0" id="toggleStatusSubtext"></p>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm" id="toggleStatusConfirmBtn">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/admin_students.js') }}"></script>
+{% endblock %}

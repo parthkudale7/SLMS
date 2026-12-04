@@ -1,0 +1,30 @@
+<nav class="mb-4" aria-label="Circulation Navigation">
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-sm {% if active_page == 'issue_book' %}btn-primary{% else %}btn-outline-primary{% endif %} d-inline-flex align-items-center gap-1">
+      <i data-lucide="book-plus" style="width:15px;height:15px;"></i>
+      Issue Book
+    </a>
+    <a href="{{ url_for('circulation.return_book') }}" class="btn btn-sm {% if active_page == 'return_book' %}btn-primary{% else %}btn-outline-primary{% endif %} d-inline-flex align-items-center gap-1">
+      <i data-lucide="corner-down-left" style="width:15px;height:15px;"></i>
+      Return Book
+    </a>
+    <a href="{{ url_for('circulation.borrowing_records') }}" class="btn btn-sm {% if active_page == 'issue_return' %}btn-primary{% else %}btn-outline-secondary{% endif %} d-inline-flex align-items-center gap-1">
+      <i data-lucide="list-checks" style="width:15px;height:15px;"></i>
+      Borrowing Records
+    </a>
+    <a href="{{ url_for('circulation.overdue_books') }}" class="btn btn-sm {% if active_page == 'overdue_books' %}btn-danger{% else %}btn-outline-danger{% endif %} d-inline-flex align-items-center gap-1">
+      <i data-lucide="alert-triangle" style="width:15px;height:15px;"></i>
+      Overdue Books
+    </a>
+    <a href="{{ url_for('circulation.manage_fines') }}" class="btn btn-sm {% if active_page == 'fines' %}btn-warning text-dark{% else %}btn-outline-secondary{% endif %} d-inline-flex align-items-center gap-1">
+      <i data-lucide="receipt" style="width:15px;height:15px;"></i>
+      Fine Management
+    </a>
+    {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.settings') }}" class="btn btn-sm btn-outline-dark d-inline-flex align-items-center gap-1 ms-md-auto">
+        <i data-lucide="sliders" style="width:15px;height:15px;"></i>
+        Borrowing Rules
+      </a>
+    {% endif %}
+  </div>
+</nav>

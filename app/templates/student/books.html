@@ -1,0 +1,276 @@
+{% extends "student/base_student.html" %}
+{% block title %}Smart Book Search &amp; Browse — {{ app_name }}{% endblock %}
+{% block page_title %}Smart Book Search &amp; Catalog{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="sparkles" style="width:13px;height:13px;"></i>
+      AI Smart Book Search
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Browse &amp; Smart Search Books</h2>
+    <p class="text-muted small mb-0">
+      Search naturally (e.g., <em>"I want to learn Python programming"</em>) or match titles, authors, categories, synonyms &amp; ISBNs.
+    </p>
+  </div>
+</section>
+
+<!-- Smart Search & Filter Bar -->
+<section class="admin-panel mb-4" aria-label="Smart Book Search Controls">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('student.browse_books') }}" id="smartSearchForm" class="row g-3 align-items-end">
+      <div class="col-12 col-lg-5">
+        <label for="stuBookSearch" class="form-label small fw-semibold text-muted mb-1 d-flex justify-content-between">
+          <span>Natural Language or Keyword Search</span>
+          <span class="dashboard-sync-status d-none" id="smartSearchSpinner">
+            <span class="dashboard-spinner" aria-hidden="true"></span>
+            Searching...
+          </span>
+        </label>
+        <div class="position-relative">
+          <i data-lucide="search" class="admin-search-icon"></i>
+          <input
+            type="search"
+            id="stuBookSearch"
+            name="q"
+            value="{{ search }}"
+            autocomplete="off"
+            data-suggestions-url="{{ url_for('student.api_search_suggestions') }}"
+            class="form-control form-control-slms ps-5 pe-5"
+            placeholder="Try: 'machine learning for beginners', author, or ISBN..."
+          >
+          <button
+            type="button"
+            id="clearSmartSearchBtn"
+            class="smart-search-clear-btn d-none"
+            title="Clear search"
+            aria-label="Clear search"
+          >
+            &times;
+          </button>
+          <div id="smartSuggestionsDropdown" class="smart-suggestions-dropdown d-none"></div>
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="stuCategoryFilter" class="form-label small fw-semibold text-muted mb-1">Category</label>
+        <select id="stuCategoryFilter" name="category" class="form-select form-control-slms">
+          <option value="0">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if selected_category == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="stuAvailabilityFilter" class="form-label small fw-semibold text-muted mb-1">Availability</label>
+        <select id="stuAvailabilityFilter" name="availability" class="form-select form-control-slms">
+          <option value="">All Books</option>
+          <option value="available" {% if selected_availability == 'available' %}selected{% endif %}>Available</option>
+          <option value="unavailable" {% if selected_availability == 'unavailable' %}selected{% endif %}>Unavailable</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-3">
+        <label for="stuSortSelect" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="stuSortSelect" name="sort" class="form-select form-control-slms">
+          <option value="relevance" {% if selected_sort == 'relevance' %}selected{% endif %}>Best Relevance</option>
+          <option value="popularity_desc" {% if selected_sort == 'popularity_desc' %}selected{% endif %}>Most Popular</option>
+          <option value="availability_desc" {% if selected_sort == 'availability_desc' %}selected{% endif %}>Most Available</option>
+          <option value="title_asc" {% if selected_sort == 'title_asc' %}selected{% endif %}>Title (A–Z)</option>
+          <option value="title_desc" {% if selected_sort == 'title_desc' %}selected{% endif %}>Title (Z–A)</option>
+          <option value="author_asc" {% if selected_sort == 'author_asc' %}selected{% endif %}>Author (A–Z)</option>
+          <option value="year_desc" {% if selected_sort == 'year_desc' %}selected{% endif %}>Newest Year</option>
+          <option value="year_asc" {% if selected_sort == 'year_asc' %}selected{% endif %}>Oldest Year</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="stuYearFrom" class="form-label small fw-semibold text-muted mb-1">Year From</label>
+        <input type="number" id="stuYearFrom" name="year_from" value="{{ year_from if year_from else '' }}" min="1400" max="2100" class="form-control form-control-slms" placeholder="e.g. 2015">
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="stuYearTo" class="form-label small fw-semibold text-muted mb-1">Year To</label>
+        <input type="number" id="stuYearTo" name="year_to" value="{{ year_to if year_to else '' }}" min="1400" max="2100" class="form-control form-control-slms" placeholder="e.g. 2026">
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="stuPerPage" class="form-label small fw-semibold text-muted mb-1">Per Page</label>
+        <select id="stuPerPage" name="per_page" class="form-select form-control-slms">
+          <option value="6" {% if per_page == 6 %}selected{% endif %}>6 per page</option>
+          <option value="12" {% if per_page == 12 %}selected{% endif %}>12 per page</option>
+          <option value="24" {% if per_page == 24 %}selected{% endif %}>24 per page</option>
+          <option value="48" {% if per_page == 48 %}selected{% endif %}>48 per page</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-3 col-lg-6 d-flex flex-wrap justify-content-lg-end gap-2">
+        <button type="submit" class="btn btn-primary btn-sm px-4 py-2 d-inline-flex justify-content-center align-items-center gap-1">
+          <i data-lucide="search" style="width:14px;height:14px;"></i>
+          Apply Search &amp; Filters
+        </button>
+        {% if search or selected_category or selected_availability or year_from or year_to or (selected_sort and selected_sort != 'relevance') or (per_page and per_page != 12) %}
+          <a href="{{ url_for('student.browse_books') }}" class="btn btn-outline-secondary btn-sm py-2 px-3">Clear All</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- Suggestions, Popular Categories & Recent Searches Strip -->
+    <div class="mt-3 pt-3 border-top d-flex flex-column gap-2">
+      {% if recent_searches %}
+        <div class="d-flex flex-wrap align-items-center gap-2 small" id="recentSearchesBar">
+          <span class="text-muted fw-semibold">Recent Searches:</span>
+          {% for rq in recent_searches %}
+            <button type="button" class="btn btn-sm btn-light border py-0 px-2 js-smart-chip" data-query="{{ rq }}">
+              {{ rq }}
+            </button>
+          {% endfor %}
+          <button
+            type="button"
+            id="clearRecentSearchesBtn"
+            data-clear-url="{{ url_for('student.clear_search_history') }}"
+            class="btn btn-link btn-sm text-danger text-decoration-none p-0 ms-1"
+          >
+            Clear History
+          </button>
+        </div>
+      {% endif %}
+
+      {% if popular_categories %}
+        <div class="d-flex flex-wrap align-items-center gap-2 small">
+          <span class="text-muted fw-semibold">Popular Categories:</span>
+          {% for pcat in popular_categories %}
+            <a href="{{ url_for('student.browse_books', category=pcat.id, q=search, availability=selected_availability, sort=selected_sort, per_page=per_page) }}"
+               class="btn btn-sm {% if selected_category == pcat.id %}btn-primary{% else %}btn-outline-secondary{% endif %} py-0 px-2">
+              {{ pcat.name }} <span class="opacity-75">({{ pcat.book_count }})</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="d-flex flex-wrap align-items-center gap-2 small">
+        <span class="text-muted fw-semibold">Try Suggestions:</span>
+        {% for sug in suggestions[:5] %}
+          <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 js-smart-chip" data-query="{{ sug.text }}">
+            {{ sug.text }}
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Result Summary & Spelling Correction Notice -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="small text-muted">
+    Showing <strong>{{ pagination.total }}</strong> matching book(s)
+    {% if search %}for <strong>"{{ search }}"</strong>{% endif %}
+  </div>
+  {% if search_result and search_result.spelling_corrections %}
+    <div class="small badge bg-info-subtle text-info-emphasis border border-info-subtle py-1 px-2">
+      Spelling tolerance applied:
+      {% for wrong, fixed in search_result.spelling_corrections.items() %}
+        <em>{{ wrong }}</em> &rarr; <strong>{{ fixed }}</strong>{% if not loop.last %}, {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Books Grid -->
+{% if books %}
+  <div class="row g-3 g-lg-4 mb-4">
+    {% for book in books %}
+      {% set reason = search_result.match_reasons.get(book.id) if search_result else None %}
+      <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+        <div class="student-catalog-card">
+          <div class="student-book-cover-wrap">
+            {% if book.cover_image %}
+              <img src="{{ url_for('static', filename=book.cover_image) }}" alt="Cover of {{ book.title }}">
+            {% else %}
+              <div class="text-center text-muted px-3">
+                <i data-lucide="book-open" style="width:36px;height:36px;opacity:0.65;"></i>
+              </div>
+            {% endif %}
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <span class="badge bg-light text-dark border small">{{ book.category.name if book.category else 'General' }}</span>
+              {% if book.is_available %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Available</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Unavailable</span>
+              {% endif %}
+            </div>
+            <h3 class="h6 fw-bold mb-1 text-dark">{{ book.title }}</h3>
+            <p class="small text-muted mb-1">{{ book.author }}</p>
+            {% if book.description %}
+              <p class="small text-muted mb-2" style="font-size:0.78rem;">{{ book.description|truncate(95) }}</p>
+            {% else %}
+              <p class="small text-muted mb-2">ISBN: <code>{{ book.isbn }}</code></p>
+            {% endif %}
+
+            {% if reason %}
+              <div class="small text-primary bg-primary-subtle rounded px-2 py-1 mb-2" style="font-size:0.72rem;">
+                {{ reason }}
+              </div>
+            {% endif %}
+
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+              <span class="small fw-semibold {% if book.is_available %}text-success{% else %}text-danger{% endif %}">
+                {{ book.available_copies }} / {{ book.total_copies }} copies
+              </span>
+              <a href="{{ url_for('student.book_detail', book_id=book.id) }}" class="btn btn-sm btn-outline-primary">
+                View Details
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <nav aria-label="Catalog pagination" class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} books)</span>
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('student.browse_books', page=pagination.prev_num, q=search, category=selected_category, availability=selected_availability, year_from=year_from, year_to=year_to, sort=selected_sort, per_page=per_page) }}">Previous</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+          {% if p %}
+            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+              <a class="page-link" href="{{ url_for('student.browse_books', page=p, q=search, category=selected_category, availability=selected_availability, year_from=year_from, year_to=year_to, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+            </li>
+          {% else %}
+            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+          {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+          <a class="page-link" href="{{ url_for('student.browse_books', page=pagination.next_num, q=search, category=selected_category, availability=selected_availability, year_from=year_from, year_to=year_to, sort=selected_sort, per_page=per_page) }}">Next</a>
+        </li>
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="admin-panel">
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="search-x" style="width:26px;height:26px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">
+        No results found{% if search %} for "{{ search }}"{% endif %}
+      </h4>
+      <p class="small text-muted mb-3">
+        Try simpler keywords, check a related topic, or clear filters to browse the full catalog.
+      </p>
+      <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-outline-primary">Clear Search &amp; Filters</a>
+    </div>
+  </div>
+{% endif %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/smart_search.js') }}"></script>
+{% endblock %}

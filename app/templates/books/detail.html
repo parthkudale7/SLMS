@@ -1,0 +1,160 @@
+{% extends base_template %}
+{% block title %}{{ book.title }} — {{ app_name }}{% endblock %}
+{% block page_title %}Book Details{% endblock %}
+
+{% block content %}
+{% set list_endpoint = 'admin.manage_books' if current_user.is_admin else 'books.manage_books' %}
+
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="book-open" style="width:13px;height:13px;"></i>
+      Catalog Record #{{ book.id }}
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">{{ book.title }}</h2>
+    <p class="text-muted small mb-0">By {{ book.author }} &bull; ISBN: <code>{{ book.isbn }}</code></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for(list_endpoint) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+      All Books
+    </a>
+    <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="pencil" style="width:15px;height:15px;"></i>
+      Edit Book
+    </a>
+    <button
+      type="button"
+      class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
+      data-bs-toggle="modal"
+      data-bs-target="#deleteBookModal"
+      data-delete-url="{{ url_for('books.delete_book', book_id=book.id) }}"
+      data-book-title="{{ book.title }}"
+      data-book-isbn="{{ book.isbn }}"
+      {% if active_issues > 0 %}disabled title="Cannot delete while copies are issued"{% endif %}
+    >
+      <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+      Delete
+    </button>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-4">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-body d-flex flex-column align-items-center text-center">
+        {% if book.cover_image %}
+          <img
+            src="{{ url_for('static', filename=book.cover_image) }}"
+            alt="Cover of {{ book.title }}"
+            class="book-cover-detail mb-3"
+          >
+        {% else %}
+          <div class="book-cover-detail-placeholder mb-3">
+            <i data-lucide="book-open" style="width:42px;height:42px;"></i>
+            <span class="small fw-medium">No Cover Image</span>
+          </div>
+        {% endif %}
+
+        <div class="w-100 border-top pt-3 mt-1">
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div class="small text-muted">Total</div>
+              <div class="h5 fw-bold mb-0">{{ book.total_copies }}</div>
+            </div>
+            <div class="col-4">
+              <div class="small text-muted">Available</div>
+              <div class="h5 fw-bold text-success mb-0">{{ book.available_copies }}</div>
+            </div>
+            <div class="col-4">
+              <div class="small text-muted">Issued</div>
+              <div class="h5 fw-bold text-warning mb-0">{{ active_issues }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Bibliographic Details</h3>
+        {% if book.is_available %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Available</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Out of Stock</span>
+        {% endif %}
+      </div>
+      <div class="admin-panel-body">
+        <dl class="row mb-0 g-3">
+          <dt class="col-sm-4 text-muted small">Book Title</dt>
+          <dd class="col-sm-8 fw-semibold mb-0">{{ book.title }}</dd>
+
+          <dt class="col-sm-4 text-muted small">ISBN Number</dt>
+          <dd class="col-sm-8 mb-0"><code>{{ book.isbn }}</code></dd>
+
+          <dt class="col-sm-4 text-muted small">Author</dt>
+          <dd class="col-sm-8 mb-0">{{ book.author }}</dd>
+
+          <dt class="col-sm-4 text-muted small">Publisher</dt>
+          <dd class="col-sm-8 mb-0">{{ book.publisher }}</dd>
+
+          <dt class="col-sm-4 text-muted small">Category</dt>
+          <dd class="col-sm-8 mb-0">
+            <span class="badge bg-light text-dark border">{{ book.category.name if book.category else 'Uncategorized' }}</span>
+          </dd>
+
+          <dt class="col-sm-4 text-muted small">Publication Year</dt>
+          <dd class="col-sm-8 mb-0">{{ book.publication_year }}</dd>
+
+          <dt class="col-sm-4 text-muted small">Cataloged On</dt>
+          <dd class="col-sm-8 mb-0">{{ book.created_at.strftime('%Y-%m-%d %H:%M UTC') if book.created_at else '—' }}</dd>
+
+          <dt class="col-sm-4 text-muted small">Description</dt>
+          <dd class="col-sm-8 mb-0">
+            {% if book.description %}
+              <p class="mb-0 text-dark" style="white-space:pre-line;">{{ book.description }}</p>
+            {% else %}
+              <span class="text-muted fst-italic">No description provided.</span>
+            {% endif %}
+          </dd>
+        </dl>
+
+        {% if active_issues > 0 %}
+          <div class="alert alert-warning small mt-4 mb-0" role="alert">
+            This book has <strong>{{ active_issues }}</strong> active issued copy(ies) and cannot be deleted until all copies are returned.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Delete Book Confirmation Modal ═══ -->
+<div class="modal fade" id="deleteBookModal" tabindex="-1" aria-labelledby="deleteBookModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold text-danger" id="deleteBookModalLabel">Confirm Book Deletion</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-dark mb-1">Are you sure you want to delete <strong id="deleteBookTitle">this book</strong>?</p>
+        <p class="small text-muted mb-0" id="deleteBookIsbn"></p>
+      </div>
+      <div class="modal-footer border-top">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form method="POST" id="deleteBookForm" action="">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-danger">Delete Book</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "student/base_student.html" %}
+{% block title %}My Borrowing History — {{ app_name }}{% endblock %}
+{% block page_title %}My Borrowing History{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="history" style="width:13px;height:13px;"></i>
+      Circulation Records
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">My Borrowing History</h2>
+    <p class="text-muted small mb-0">Track your active borrowed books, upcoming due dates, overdue alerts, and past returns.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('student.borrowing_history', q=search, sort=selected_sort, per_page=per_page) }}" class="btn btn-sm {% if not selected_status %}btn-primary{% else %}btn-outline-secondary{% endif %}">All ({{ data.total_count }})</a>
+    <a href="{{ url_for('student.borrowing_history', status='ISSUED', q=search, sort=selected_sort, per_page=per_page) }}" class="btn btn-sm {% if selected_status == 'ISSUED' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Issued</a>
+    <a href="{{ url_for('student.borrowing_history', status='OVERDUE', q=search, sort=selected_sort, per_page=per_page) }}" class="btn btn-sm {% if selected_status == 'OVERDUE' %}btn-danger{% else %}btn-outline-danger{% endif %}">Overdue</a>
+    <a href="{{ url_for('student.borrowing_history', status='RETURNED', q=search, sort=selected_sort, per_page=per_page) }}" class="btn btn-sm {% if selected_status == 'RETURNED' %}btn-success{% else %}btn-outline-secondary{% endif %}">Returned</a>
+  </div>
+</section>
+
+<!-- History Search, Sort & Page Size Controls -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('student.borrowing_history') }}" class="row g-2 align-items-end">
+      {% if selected_status %}
+        <input type="hidden" name="status" value="{{ selected_status }}">
+      {% endif %}
+      <div class="col-12 col-md-5">
+        <label for="historySearchInput" class="form-label small fw-semibold text-muted mb-1">Search History</label>
+        <input type="search" id="historySearchInput" name="q" value="{{ search }}" class="form-control form-control-slms" placeholder="Book title, author, ISBN, or transaction code...">
+      </div>
+      <div class="col-6 col-md-3">
+        <label for="historySortSelect" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="historySortSelect" name="sort" class="form-select form-control-slms">
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="due_asc" {% if selected_sort == 'due_asc' %}selected{% endif %}>Due Date (Earliest)</option>
+          <option value="title_asc" {% if selected_sort == 'title_asc' %}selected{% endif %}>Book Title (A–Z)</option>
+          <option value="title_desc" {% if selected_sort == 'title_desc' %}selected{% endif %}>Book Title (Z–A)</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label for="historyPerPage" class="form-label small fw-semibold text-muted mb-1">Rows</label>
+        <select id="historyPerPage" name="per_page" class="form-select form-control-slms">
+          <option value="6" {% if per_page == 6 %}selected{% endif %}>6</option>
+          <option value="12" {% if per_page == 12 %}selected{% endif %}>12</option>
+          <option value="24" {% if per_page == 24 %}selected{% endif %}>24</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 py-2">Apply</button>
+        {% if search or selected_status or (selected_sort and selected_sort != 'newest') or (per_page and per_page != 12) %}
+          <a href="{{ url_for('student.borrowing_history') }}" class="btn btn-outline-secondary btn-sm py-2">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Currently Borrowed Books Cards -->
+{% if not selected_status %}
+<section class="mb-4">
+  <h3 class="h6 fw-bold mb-3" style="color:var(--color-primary);">Currently Borrowed Books ({{ data.current_loans|length }})</h3>
+  {% if data.current_loans %}
+    <div class="row g-3">
+      {% for tx in data.current_loans %}
+        <div class="col-12 col-md-6 col-xl-4">
+          <div class="admin-panel h-100 {% if tx.status == 'OVERDUE' %}border-danger{% endif %}">
+            <div class="admin-panel-body">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <code class="small fw-semibold">{{ tx.transaction_code }}</code>
+                {% if tx.status == 'OVERDUE' %}
+                  <span class="badge bg-danger">OVERDUE ({{ tx.overdue_days }}d)</span>
+                {% else %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                {% endif %}
+              </div>
+              <h4 class="h6 fw-bold mb-1">
+                <a href="{{ url_for('student.book_detail', book_id=tx.book_id) }}" class="text-decoration-none text-dark">{{ tx.book_title }}</a>
+              </h4>
+              <div class="small text-muted mb-2">{{ tx.book_author }} &bull; ISBN: <code>{{ tx.isbn }}</code></div>
+              <div class="small border-top pt-2 d-flex justify-content-between">
+                <span>Issued: <strong>{{ tx.issue_date }}</strong></span>
+                <span class="{% if tx.status == 'OVERDUE' %}text-danger fw-bold{% endif %}">Due: <strong>{{ tx.due_date }}</strong></span>
+              </div>
+              {% if tx.unpaid_fine != '0.00' %}
+                <div class="small text-danger fw-semibold mt-1">Accrued Unpaid Fine: {{ tx.unpaid_fine }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="admin-panel">
+      <div class="admin-panel-body small text-muted">You currently have no active borrowed books.</div>
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- Complete Borrowing History Table -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">
+        {% if selected_status %}{{ selected_status|title }} Records{% else %}Complete Borrowing History{% endif %}
+      </h3>
+      <span class="small text-muted">Showing {{ data.filtered_records|length }} of {{ data.filtered_total }} matching record(s)</span>
+    </div>
+  </div>
+
+  {% if data.filtered_records %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Book Title</th>
+            <th>ISBN</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Return Date</th>
+            <th>Status</th>
+            <th class="pe-3">Fine</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in data.filtered_records %}
+            <tr>
+              <td class="ps-3 fw-semibold"><code>{{ tx.transaction_code }}</code></td>
+              <td>
+                <a href="{{ url_for('student.book_detail', book_id=tx.book_id) }}" class="fw-medium text-decoration-none text-dark">{{ tx.book_title }}</a>
+              </td>
+              <td><code>{{ tx.isbn }}</code></td>
+              <td class="text-nowrap">{{ tx.issue_date }}</td>
+              <td class="text-nowrap {% if tx.status == 'OVERDUE' %}text-danger fw-semibold{% endif %}">{{ tx.due_date }}</td>
+              <td class="text-nowrap">{{ tx.return_date or '—' }}</td>
+              <td>
+                {% if tx.status == 'RETURNED' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                {% elif tx.status == 'OVERDUE' %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue ({{ tx.overdue_days }}d)</span>
+                {% else %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                {% endif %}
+              </td>
+              <td class="pe-3 fw-semibold {% if tx.unpaid_fine != '0.00' %}text-danger{% endif %}">
+                {{ tx.fine }}
+                {% if tx.unpaid_fine != '0.00' %}<div style="font-size:0.7rem;">Unpaid: {{ tx.unpaid_fine }}</div>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagination and pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} records)</span>
+        <nav aria-label="Borrowing history pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('student.borrowing_history', page=pagination.prev_num, status=selected_status, q=search, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('student.borrowing_history', page=p, status=selected_status, q=search, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('student.borrowing_history', page=pagination.next_num, status=selected_status, q=search, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="history" style="width:24px;height:24px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No borrowing records found</h4>
+      <p class="small text-muted mb-0">Borrowing transactions will appear here once books are issued to your account.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

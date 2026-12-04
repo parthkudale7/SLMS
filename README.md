@@ -1,218 +1,88 @@
-# 📚 Smart Library Management System (SLMS)
+# Smart Library Management System (SLMS)
 
-A modern, professional web-based library management system built for educational institutions. SLMS combines clean architecture, premium UI design, role-based security, and intelligent features to streamline library operations.
-
----
-
-## 🚀 Technology Stack
-
-| Layer | Technologies |
-|-------|-------------|
-| **Frontend** | HTML5, CSS3, JavaScript, Bootstrap 5.3, Lucide Icons |
-| **Backend** | Python 3.12+, Flask 3.1 |
-| **Authentication & Security** | Flask-Login 0.6, Flask-WTF 1.2 (CSRF Protection), Werkzeug Password Hashing |
-| **Database & ORM** | MySQL, PyMySQL, Flask-SQLAlchemy 3.1, Flask-Migrate 4.0 (Alembic) |
-| **Future AI/ML** | Pandas, Scikit-learn |
+A full-stack, role-based web application for educational and institutional libraries built with Flask, SQLAlchemy, Bootstrap 5, and Chart.js. SLMS integrates daily library circulation operations, role-isolated portals, AI-assisted discovery, analytics, automated backups, and security hardening.
 
 ---
 
-## 📁 Project Structure
+## Core Architecture & Features
 
-```
-SLMS/
-├── app/
-│   ├── __init__.py              # Application factory (create_app, extensions, CLI)
-│   ├── forms/
-│   │   ├── __init__.py
-│   │   └── auth.py              # Flask-WTF forms (LoginForm, StudentRegisterForm)
-│   ├── models/
-│   │   ├── __init__.py          # Model exports
-│   │   ├── user.py              # User model (ADMIN, LIBRARIAN, STUDENT)
-│   │   └── student.py           # Student profile model (1:1 with User)
-│   ├── routes/
-│   │   ├── __init__.py
-│   │   ├── public.py            # Public landing page & redirect routes
-│   │   ├── auth.py              # Authentication routes (/auth/login, /register, /logout)
-│   │   ├── admin.py             # Admin dashboard routes (/admin/dashboard)
-│   │   ├── librarian.py         # Librarian dashboard routes (/librarian/dashboard)
-│   │   └── student.py           # Student dashboard routes (/student/dashboard)
-│   ├── utils/
-│   │   ├── __init__.py
-│   │   └── decorators.py        # Role-based access control (@admin_required, etc.)
-│   ├── static/
-│   │   ├── css/
-│   │   │   ├── style.css        # Design tokens & global layout styles
-│   │   │   ├── components.css   # Reusable UI component styles
-│   │   │   └── auth.css         # Auth forms & dashboard shell styles
-│   │   └── js/
-│   │       └── main.js          # Client-side interactions & icon initialization
-│   └── templates/
-│       ├── base.html            # Master layout with navbar, alerts, footer
-│       ├── components/
-│       │   ├── navbar.html      # Responsive navbar with dynamic auth controls
-│       │   ├── footer.html      # Professional footer
-│       │   └── alerts.html      # Flash message alert container
-│       ├── public/
-│       │   └── index.html       # Public landing page
-│       ├── auth/
-│       │   ├── login.html       # Secure sign-in form with password toggle
-│       │   └── register.html    # Student registration form
-│       ├── admin/
-│       │   └── dashboard.html   # Admin dashboard shell & feature placeholders
-│       ├── librarian/
-│       │   └── dashboard.html   # Librarian dashboard shell & feature placeholders
-│       ├── student/
-│       │   └── dashboard.html   # Student dashboard shell & feature placeholders
-│       └── errors/
-│           ├── 403.html         # 403 Forbidden access denied template
-│           ├── 404.html         # 404 Page not found template
-│           └── 500.html         # 500 Internal server error template
-├── migrations/                  # Alembic database migration scripts
-├── tests/
-│   └── test_phase2_auth.py      # Automated 15-point verification test suite
-├── manage_users.py              # Secure CLI provisioning script (admin & librarian)
-├── app.py                       # Flask application entry point
-├── config.py                    # Environment-aware configuration (Dev, Test, Prod)
-├── requirements.txt             # Python dependencies
-├── .env.example                 # Environment configuration template
-└── README.md                    # Project documentation
-```
+| Domain | Capabilities |
+|--------|--------------|
+| **Public Website** | Responsive landing page (`/`), navigation, quick redirects (`/login`, `/register`, `/logout`), and health probe (`/health`) |
+| **Authentication & RBAC** | Dedicated logins for Admin/Staff (`/auth/login`), Librarians (`/librarian/login`), and Students (`/student/login`), student self-registration (`/auth/register`), Werkzeug `scrypt` password hashing, CSRF protection, HttpOnly session cookies, and instant revocation for deactivated accounts |
+| **Admin Dashboard & Intelligence** | System KPIs, interactive Chart.js trends, date-range analytics presets, actionable overdue/inventory alerts, customizable widget layout, and real-time system health telemetry |
+| **Librarian Portal** | Dedicated operational dashboard (8 live metrics), read-only Student Directory & profile inspection, personal activity logs, announcements, catalog & circulation workflows |
+| **Student Portal** | Personalized dashboard, AI-recommended books, Reading Insights & Monthly Reading Goal tracker, AI Library Assistant chatbot (`/student/assistant`), Borrowing History, My Fines, Smart Notification Center, and profile/password management |
+| **Book & Category Management** | Full CRUD for books & categories, ISBN uniqueness validation, cover image magic-byte & 2 MB size validation, real-time copy inventory enforcement |
+| **Issue, Return & Fine Management** | Atomic transaction checkout/return (`BOOK_ISSUED`, `BOOK_RETURNED`, `OVERDUE`), configurable borrowing limits & fine rate (`/admin/settings`), verified fine payment receipts |
+| **Reports & Exports** | Live circulation, overdue, fine, student, and inventory reports with Chart.js visualizations and server-generated **PDF** (`reportlab`) & **Excel** (`openpyxl`) exports |
+| **AI Intelligence Layer** | Hybrid content + collaborative filtering Book Recommendations, natural-language Smart Book Search (synonyms, stemming, spelling tolerance), Personalized Reading Insights, and DB-grounded AI Library Assistant (with optional external LLM synthesis and deterministic fallback) |
+| **Role-Aware Global Search** | Unified search bars across Admin (`/admin/search`), Librarian (`/librarian/search`), and Student (`/student/search`) enforcing strict backend role boundaries, plus multi-filter + asc/desc sort + configurable pagination across all tables |
+| **Backup, Recovery & Audit Logs** | Manual & scheduled ZIP+SHA-256 backups (`/admin/backups`), CSV data exports, atomic restore confirmation, immutable security audit trail (`/admin/logs`) |
 
 ---
 
-## 🔐 Authentication & Role-Based Access Control
+## Technology Stack
 
-The application implements a 3-tier role hierarchy:
-
-| Role | Access Privileges | Post-Login Redirect | Provisioning Method |
-|------|-------------------|---------------------|---------------------|
-| **ADMIN** | Full administrative oversight, staff accounts, system settings | `/admin/dashboard` | Protected server-side CLI only |
-| **LIBRARIAN** | Circulation, cataloging, issue/return terminal, fines | `/librarian/dashboard` | Admin provisioned / server-side CLI |
-| **STUDENT** | Book discovery, reservation, personal loan history | `/student/dashboard` | Self-registration (`/auth/register`) |
-
-### Security Measures:
-- **Server-Side Authorization**: Every protected route enforces `@login_required` and `@role_required(...)`. Access attempts by unauthorized roles receive `403 Forbidden`.
-- **Password Protection**: Passwords are never stored in plain text. Hashed using Werkzeug's secure hashing (`scrypt`).
-- **CSRF Defense**: All forms utilize Flask-WTF CSRF tokens with automatic validation.
-- **Account Enumeration Defense**: Login errors present generic messages (`"Invalid email address or password."`) regardless of whether the email exists.
-- **Session Security**: Session cookies utilize `HttpOnly`, `SameSite=Lax`, and configurable `Secure` flags.
+- **Backend**: Python 3.12+, Flask 3.1, Flask-SQLAlchemy 3.1, Flask-Migrate 4.0 (Alembic), Flask-Login 0.6, Flask-WTF 1.2
+- **Database**: MySQL 8+ (via `PyMySQL` + `cryptography`) or SQLite (`instance/slms_dev.db` fallback)
+- **Exports & Validation**: `reportlab`, `openpyxl`, `email-validator`, `python-dotenv`
+- **Frontend**: Jinja2, HTML5, CSS3, Bootstrap 5.3, Lucide Icons, Chart.js
+- **Production Entry**: `wsgi.py` (`Waitress` on Windows / `Gunicorn` on Linux)
 
 ---
 
-## 🛠️ Installation & Setup
+## Quick Start (Local Development)
 
-### 1. Prerequisites
-- Python 3.10+ (Python 3.12 recommended)
-- MySQL Server 8.0+ or MariaDB (or SQLite for development fallback)
-
-### 2. Environment Setup
 ```bash
-# Clone and enter directory
-cd SLMS
-
-# Create virtual environment
+# 1. Create and activate virtual environment
 python -m venv venv
-venv\Scripts\activate      # Windows
-# source venv/bin/activate # macOS / Linux
+venv\Scripts\activate          # Windows PowerShell/CMD
+# source venv/bin/activate     # macOS / Linux
 
-# Install dependencies
+# 2. Install dependencies
 pip install -r requirements.txt
-```
 
-### 3. Database Configuration
-Copy `.env.example` to `.env`:
-```bash
-copy .env.example .env    # Windows
-# cp .env.example .env    # macOS / Linux
-```
+# 3. Configure environment
+copy .env.example .env         # Windows
+# cp .env.example .env         # macOS / Linux
 
-Update your `.env` file with your MySQL credentials:
-```ini
-DB_TYPE=mysql
-DB_HOST=localhost
-DB_PORT=3306
-DB_NAME=slms_db
-DB_USER=root
-DB_PASSWORD=your_actual_mysql_password
-```
-*(Note: If MySQL credentials are not provided, the application will automatically fall back to SQLite `sqlite:///slms_dev.db` for instant local development without extra setup.)*
-
-### 4. Database Migrations
-Apply database migrations using Flask-Migrate:
-```bash
+# 4. Initialize / upgrade database schema
 flask db upgrade
-```
 
-### 5. Provision the First Administrator Account
-Administrator and Librarian accounts cannot be created through public registration. Use either the Flask CLI or the standalone CLI script:
-
-#### A. Interactive Provisioning (Recommended)
-Both commands prompt for Full Name, Email, and hidden Password with confirmation:
-
-```bash
-# Provision Initial Administrator Account (Interactive):
+# 5. Provision initial administrator and librarian accounts
 flask create-admin
-# Or:
-python manage_users.py create-admin
-
-# Provision Librarian Account (Interactive):
 flask create-librarian
-# Or:
-python manage_users.py create-librarian
+
+# 6. Start development server
+python run.py
 ```
 
-#### B. Direct Command-Line Arguments (Optional)
-```bash
-# Provision Administrator directly:
-python manage_users.py create-admin --name "System Administrator" --email admin@institution.edu --password "YourSecurePassword123!"
-
-# Provision Librarian directly:
-python manage_users.py create-librarian --name "Head Librarian" --email librarian@institution.edu --password "LibrarianPass123!"
-```
-
-### 6. Run the Application
-```bash
-python app.py
-```
-Open **http://localhost:5000** in your browser.
+Open `http://localhost:5000` in your browser. Verify server health anytime at `GET /health`.
 
 ---
 
-## 🧪 Testing & Verification
+## Documentation Index
 
-A comprehensive automated test suite verifying all 15 Phase 2 requirements is included:
+Detailed, beginner-friendly documentation is organized inside `docs/`:
 
-```bash
-python -m unittest tests/test_phase2_auth.py -v
-```
-
-### Verified Test Cases:
-1. Student registration creates user and student profile records.
-2. Duplicate student registration is rejected (duplicate email and roll number).
-3. Login works with valid credentials.
-4. Invalid credentials show generic error without email exposure.
-5. Passwords are confirmed to be stored as cryptographic hashes.
-6. Admin authentication works and redirects to `/admin/dashboard`.
-7. Librarian authentication works and redirects to `/librarian/dashboard`.
-8. Role-based routing directs each user role to their dedicated dashboard.
-9. Student cannot access `/admin/dashboard` (returns 403 Forbidden).
-10. Student cannot access `/librarian/dashboard` (returns 403 Forbidden).
-11. Librarian cannot access `/admin/dashboard` (returns 403 Forbidden).
-12. Logout invalidates session and prevents protected page access.
-13. Protected routes redirect unauthenticated users to `/auth/login`.
-14. Database persistence verified across re-queries.
-15. Phase 1 landing page and navigation remain fully intact and functional.
+- **Installation, Environment & Database Setup**: [docs/SETUP_AND_CONFIGURATION.md](docs/SETUP_AND_CONFIGURATION.md)
+- **User Guides (Admin, Librarian & Student)**: [docs/USER_GUIDES.md](docs/USER_GUIDES.md)
+- **Production Deployment Guide**: [docs/DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md)
+- **Backup, Recovery & Data Export Guide**: [docs/BACKUP_AND_RECOVERY.md](docs/BACKUP_AND_RECOVERY.md)
 
 ---
 
-## 📋 Development Roadmap
+## Automated Testing
 
-| Phase | Description | Status |
-|-------|-------------|--------|
-| **Phase 1** | Project foundation, design tokens, responsive landing page | ✅ Complete |
-| **Phase 2** | Secure authentication, role management & database models | ✅ Complete |
-| **Phase 3** | Book inventory & catalog management | 🔲 Next |
-| **Phase 4** | Book issue, return & automatic fine calculation | 🔲 Planned |
-| **Phase 5** | Student management & notification system | 🔲 Planned |
-| **Phase 6** | AI-powered book recommendations & smart search | 🔲 Planned |
-| **Phase 7** | Analytics, reports & system administration polish | 🔲 Planned |
+Run the full regression and end-to-end integration test suite (`tests/`):
+
+```bash
+python -m unittest discover tests -v
+```
+
+Run the Phase 14 final integration test suite specifically:
+
+```bash
+python -m unittest tests.test_phase14_final_integration -v
+```

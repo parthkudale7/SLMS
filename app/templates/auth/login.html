@@ -74,6 +74,11 @@
     <!-- Footer -->
     <div class="auth-footer">
       New student? <a href="{{ url_for('auth.register') }}">Create an account</a>
+      <div class="mt-2 d-flex justify-content-center gap-3">
+        <a href="{{ url_for('student.login') }}" class="small text-decoration-none">Student Portal Login</a>
+        <span class="text-muted small">&bull;</span>
+        <a href="{{ url_for('librarian.login') }}" class="small text-decoration-none">Librarian Portal Login</a>
+      </div>
     </div>
 
   </div>

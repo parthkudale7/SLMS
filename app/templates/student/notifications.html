@@ -1,0 +1,268 @@
+{% extends "student/base_student.html" %}
+{% block title %}Notifications — {{ app_name }}{% endblock %}
+{% block page_title %}Smart Notification Center{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+    <div>
+      <span class="admin-role-pill">
+        <i data-lucide="bell" style="width:13px;height:13px;"></i>
+        Smart Notifications &amp; Reading Reminders
+      </span>
+      <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Notification Center</h2>
+      <p class="text-muted small mb-0">
+        Live borrowing confirmations, due-date reminders, overdue &amp; fine updates, official announcements, and reading alerts.
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <form method="POST" action="{{ url_for('student.mark_all_read') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tab" value="{{ notes_data.filter_tab }}">
+        <button type="submit" class="btn btn-sm btn-primary" {% if notes_data.unread_count == 0 %}disabled{% endif %}>
+          Mark All as Read
+        </button>
+      </form>
+      <form method="POST" action="{{ url_for('student.clear_read_notifs') }}" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="tab" value="{{ notes_data.filter_tab }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary" {% if notes_data.read_count == 0 %}disabled{% endif %}>
+          Clear Read
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<div class="row g-4">
+  <!-- Main Notification Feed -->
+  <div class="col-12 col-lg-8">
+    <div class="admin-panel">
+      <div class="admin-panel-header flex-wrap gap-2">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Filter notifications">
+          <a
+            href="{{ url_for('student.notifications', tab='all', q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}"
+            class="btn {% if notes_data.filter_tab == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+          >
+            All ({{ notes_data.total_count }})
+          </a>
+          <a
+            href="{{ url_for('student.notifications', tab='unread', q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}"
+            class="btn {% if notes_data.filter_tab == 'unread' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+          >
+            Unread ({{ notes_data.unread_count }})
+          </a>
+          <a
+            href="{{ url_for('student.notifications', tab='read', q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}"
+            class="btn {% if notes_data.filter_tab == 'read' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+          >
+            Read ({{ notes_data.read_count }})
+          </a>
+        </div>
+        <span class="small text-muted">
+          {{ notes_data.unread_count }} unread &bull; {{ notes_data.urgent_count }} priority unread &bull; Showing {{ notes_data['items']|length }} of {{ notes_data.filtered_count }}
+        </span>
+      </div>
+
+      <div class="border-bottom px-3 py-2 bg-light-subtle">
+        <form method="GET" action="{{ url_for('student.notifications') }}" class="row g-2 align-items-end">
+          <input type="hidden" name="tab" value="{{ notes_data.filter_tab }}">
+          <div class="col-12 col-md-4">
+            <input type="search" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="Search alerts..." aria-label="Search notifications">
+          </div>
+          <div class="col-6 col-md-3">
+            <select name="type" class="form-select form-select-sm" aria-label="Filter by notification type">
+              <option value="all" {% if not selected_type or selected_type == 'ALL' %}selected{% endif %}>All Types</option>
+              <option value="DUE_SOON" {% if selected_type == 'DUE_SOON' %}selected{% endif %}>Due Soon</option>
+              <option value="DUE_TODAY" {% if selected_type == 'DUE_TODAY' %}selected{% endif %}>Due Today</option>
+              <option value="OVERDUE" {% if selected_type == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+              <option value="BOOK_ISSUED" {% if selected_type == 'BOOK_ISSUED' %}selected{% endif %}>Book Issued</option>
+              <option value="BOOK_RETURNED" {% if selected_type == 'BOOK_RETURNED' %}selected{% endif %}>Book Returned</option>
+              <option value="FINE_UPDATED" {% if selected_type == 'FINE_UPDATED' %}selected{% endif %}>Fine Updated</option>
+              <option value="FINE_PAID" {% if selected_type == 'FINE_PAID' %}selected{% endif %}>Fine Paid</option>
+              <option value="ANNOUNCEMENT" {% if selected_type == 'ANNOUNCEMENT' %}selected{% endif %}>Announcements</option>
+              <option value="RECOMMENDATION" {% if selected_type == 'RECOMMENDATION' %}selected{% endif %}>Recommendations</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <select name="sort" class="form-select form-select-sm" aria-label="Sort notifications">
+              <option value="unread_first" {% if selected_sort == 'unread_first' %}selected{% endif %}>Unread First</option>
+              <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+              <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Apply</button>
+            {% if search or (selected_type and selected_type != 'ALL') or (selected_sort and selected_sort != 'unread_first') %}
+              <a href="{{ url_for('student.notifications', tab=notes_data.filter_tab) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+
+      <div class="admin-panel-body">
+        {% if notes_data['items'] %}
+          <div class="d-flex flex-column gap-3">
+            {% for note in notes_data['items'] %}
+              <div class="border rounded-3 p-3 {% if not note.is_read %}bg-primary-subtle bg-opacity-25 border-primary-subtle{% else %}bg-white{% endif %}">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-3">
+                  <div class="d-flex align-items-start gap-3 min-w-0">
+                    <span class="stat-metric-icon {% if note.category == 'danger' %}stat-icon-danger{% elif note.category == 'warning' %}stat-icon-warning{% elif note.category == 'success' %}stat-icon-success{% else %}stat-icon-blue{% endif %}" style="width:38px;height:38px;flex-shrink:0;">
+                      <i data-lucide="{{ note.icon }}" style="width:18px;height:18px;"></i>
+                    </span>
+                    <div class="min-w-0">
+                      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge bg-{{ note.category }}-subtle text-{{ note.category }}{% if note.category == 'warning' %} text-dark{% endif %} border">{{ note.badge }}</span>
+                        {% if not note.is_read %}
+                          <span class="badge bg-primary text-white">Unread</span>
+                        {% else %}
+                          <span class="badge bg-light text-muted border">Read</span>
+                        {% endif %}
+                        <span class="small text-muted">{{ note.date_label }}</span>
+                      </div>
+                      <h3 class="h6 fw-semibold text-dark mb-1">{{ note.title }}</h3>
+                      <p class="small text-muted mb-0" style="white-space:pre-line;">{{ note.message }}</p>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-2 flex-shrink-0">
+                    {% if not note.is_read %}
+                      <form method="POST" action="{{ url_for('student.mark_notification_read', notif_id=note.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="tab" value="{{ notes_data.filter_tab }}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Mark as Read</button>
+                      </form>
+                    {% endif %}
+
+                    {% if note.target_section == 'fines' %}
+                      <a href="{{ url_for('student.my_fines') }}" class="btn btn-sm btn-outline-secondary">Fines</a>
+                    {% elif note.target_section == 'books' %}
+                      <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-outline-secondary">Browse</a>
+                    {% elif note.target_section == 'dashboard' %}
+                      <a href="{{ url_for('student.dashboard') }}" class="btn btn-sm btn-outline-secondary">Dashboard</a>
+                    {% else %}
+                      <a href="{{ url_for('student.borrowing_history') }}" class="btn btn-sm btn-outline-secondary">History</a>
+                    {% endif %}
+
+                    <form method="POST" action="{{ url_for('student.delete_notification', notif_id=note.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="tab" value="{{ notes_data.filter_tab }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove notification" aria-label="Remove notification">
+                        Clear
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+          {% if pagination and pagination.pages > 1 %}
+            <div class="mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} alerts)</span>
+              <nav aria-label="Notification pagination">
+                <ul class="pagination pagination-sm mb-0">
+                  <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('student.notifications', page=pagination.prev_num, tab=notes_data.filter_tab, q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}">Previous</a>
+                  </li>
+                  {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                    {% if p %}
+                      <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                        <a class="page-link" href="{{ url_for('student.notifications', page=p, tab=notes_data.filter_tab, q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                      </li>
+                    {% else %}
+                      <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                    {% endif %}
+                  {% endfor %}
+                  <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                    <a class="page-link" href="{{ url_for('student.notifications', page=pagination.next_num, tab=notes_data.filter_tab, q=search, type=selected_type, sort=selected_sort, per_page=per_page) }}">Next</a>
+                  </li>
+                </ul>
+              </nav>
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state-box">
+            <div class="empty-state-icon"><i data-lucide="bell-off" style="width:24px;height:24px;"></i></div>
+            <h3 class="h6 fw-semibold text-dark mb-1">
+              {% if notes_data.filter_tab == 'unread' %}
+                No unread notifications
+              {% elif notes_data.filter_tab == 'read' %}
+                No read notifications yet
+              {% else %}
+                No notifications yet
+              {% endif %}
+            </h3>
+            <p class="small text-muted mb-0">Borrowing updates, due-date reminders, fine notices, and announcements will appear here.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Preferences Settings -->
+  <div class="col-12 col-lg-4">
+    <div class="admin-panel" id="notificationPreferencesCard">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Notification Preferences</h3>
+      </div>
+      <div class="admin-panel-body">
+        <form method="POST" action="{{ url_for('student.save_notification_preferences') }}" class="d-flex flex-column gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-check form-switch">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="prefRecommendations"
+              name="enable_recommendations"
+              {% if notes_data.preferences.enable_recommendations %}checked{% endif %}
+            >
+            <label class="form-check-label small fw-semibold text-dark" for="prefRecommendations">
+              Reading Recommendations
+            </label>
+            <div class="text-muted" style="font-size:0.75rem;">Monthly tailored book suggestions based on your history &amp; interests.</div>
+          </div>
+
+          <div class="form-check form-switch">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="prefGoalReminders"
+              name="enable_goal_reminders"
+              {% if notes_data.preferences.enable_goal_reminders %}checked{% endif %}
+            >
+            <label class="form-check-label small fw-semibold text-dark" for="prefGoalReminders">
+              Reading Goal Reminders
+            </label>
+            <div class="text-muted" style="font-size:0.75rem;">Milestone progress updates and monthly reading summaries.</div>
+          </div>
+
+          <div class="form-check form-switch">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              id="prefNewBooks"
+              name="enable_new_books"
+              {% if notes_data.preferences.enable_new_books %}checked{% endif %}
+            >
+            <label class="form-check-label small fw-semibold text-dark" for="prefNewBooks">
+              New Book Announcements
+            </label>
+            <div class="text-muted" style="font-size:0.75rem;">Alerts when newly cataloged books match your preferred categories.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm w-100">Save Preferences</button>
+        </form>
+
+        <hr class="my-3">
+        <div class="small text-muted">
+          <div class="fw-semibold text-dark mb-1">Always Active (Library Policy)</div>
+          <p class="mb-0" style="font-size:0.76rem;">
+            Book issue &amp; return confirmations, upcoming due-date alerts, overdue notices, fine assessments, and official library announcements cannot be disabled.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

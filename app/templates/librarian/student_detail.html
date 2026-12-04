@@ -1,0 +1,166 @@
+{% extends "librarian/base_librarian.html" %}
+{% block title %}Student Profile — {{ student.user.full_name }} — {{ app_name }}{% endblock %}
+{% block page_title %}Student Borrowing Profile{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+  <a href="{{ url_for('librarian.student_directory') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+    <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+    Back to Student Directory
+  </a>
+</div>
+
+<section class="admin-welcome-banner">
+  <div class="d-flex align-items-center gap-3">
+    <div class="avatar avatar-lg bg-primary text-white">
+      {{ student.user.full_name[:2]|upper }}
+    </div>
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="badge bg-light text-dark border fw-semibold">{{ student.display_student_id }}</span>
+        {% if student.user.is_active %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle">Active Account</span>
+        {% else %}
+          <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive Account</span>
+        {% endif %}
+      </div>
+      <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">{{ student.user.full_name }}</h2>
+      <p class="text-muted small mb-0">{{ student.user.email }} &bull; Roll: {{ student.roll_number }}</p>
+    </div>
+  </div>
+  {% if student.user.is_active %}
+    <div>
+      <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="book-up" style="width:14px;height:14px;"></i>
+        Issue Book
+      </a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Borrowing Summary Cards -->
+<section class="mb-4">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books Borrowed</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="book-open" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ borrowing.total_borrowed or 0 }}</div>
+        <div class="stat-metric-footer">Lifetime borrowing records</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Borrowed</span>
+          <span class="stat-metric-icon stat-icon-warning"><i data-lucide="arrow-left-right" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ borrowing.currently_borrowed or 0 }}</div>
+        <div class="stat-metric-footer">Active unreturned loans</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue &amp; Fines</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-triangle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value {% if (borrowing.overdue_books or 0) > 0 %}text-danger{% endif %}">{{ borrowing.overdue_books or 0 }}</div>
+        <div class="stat-metric-footer">Outstanding fines: <strong>{{ borrowing.outstanding_fines_total or '0.00' }}</strong></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-4">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Student Profile (Read-Only)</h3>
+      </div>
+      <div class="admin-panel-body">
+        <dl class="row mb-0 small g-2">
+          <dt class="col-5 text-muted">Student ID</dt>
+          <dd class="col-7 fw-semibold mb-1">{{ student.display_student_id }}</dd>
+
+          <dt class="col-5 text-muted">Roll Number</dt>
+          <dd class="col-7 fw-semibold mb-1">{{ student.roll_number }}</dd>
+
+          <dt class="col-5 text-muted">Department</dt>
+          <dd class="col-7 mb-1">{{ student.department }}</dd>
+
+          <dt class="col-5 text-muted">Academic Year</dt>
+          <dd class="col-7 mb-1">{{ student.academic_year }}</dd>
+
+          <dt class="col-5 text-muted">Phone Number</dt>
+          <dd class="col-7 mb-1">{{ student.phone_number or 'Not provided' }}</dd>
+
+          <dt class="col-5 text-muted">Fines Paid</dt>
+          <dd class="col-7 text-success fw-semibold mb-0">{{ borrowing.total_fines_paid or '0.00' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Borrowing History &amp; Fines</h3>
+      </div>
+      {% if borrowing.history %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Tx ID</th>
+                <th>Book</th>
+                <th>Issue / Due</th>
+                <th>Return Date</th>
+                <th>Status</th>
+                <th class="pe-3">Fine</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in borrowing.history %}
+                <tr>
+                  <td class="ps-3">
+                    <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="fw-semibold text-decoration-none">
+                      {{ tx.transaction_code or ('#' ~ tx.id) }}
+                    </a>
+                  </td>
+                  <td>
+                    <div class="fw-medium">{{ tx.book_title or ('Book #' ~ tx.book_id) }}</div>
+                    {% if tx.book_isbn %}<code class="small text-muted">{{ tx.book_isbn }}</code>{% endif %}
+                  </td>
+                  <td class="text-nowrap">
+                    {{ tx.issue_date }}<br>
+                    <span class="text-muted">Due: {{ tx.due_date }}</span>
+                  </td>
+                  <td class="text-nowrap">{{ tx.return_date or '—' }}</td>
+                  <td>
+                    {% if tx.status == 'RETURNED' %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                    {% elif tx.status == 'OVERDUE' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue ({{ tx.overdue_days }}d)</span>
+                    {% else %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                    {% endif %}
+                  </td>
+                  <td class="pe-3 fw-semibold {% if tx.has_outstanding_fine %}text-danger{% endif %}">
+                    {{ tx.fine_amount or '0.00' }}
+                    {% if tx.has_outstanding_fine %}<div style="font-size:0.7rem;">Unpaid: {{ tx.outstanding_fine }}</div>{% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-panel-body small text-muted">No borrowing history recorded for this student yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

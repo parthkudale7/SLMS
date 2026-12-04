@@ -1,0 +1,177 @@
+{% extends base_template %}
+{% block title %}Return Book — {{ app_name }}{% endblock %}
+{% block page_title %}Return Book{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="corner-down-left" style="width:13px;height:13px;"></i>
+      Circulation Return Desk
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Return Book</h2>
+    <p class="text-muted small mb-0">Search active loans by Student ID, Student Name, or Book ISBN and record returns safely.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="book-plus" style="width:15px;height:15px;"></i>
+      Issue Book
+    </a>
+  </div>
+</section>
+
+{% include "circulation/_nav_tabs.html" %}
+
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('circulation.return_book') }}" class="row g-3 align-items-end">
+      <div class="col-12 col-md-9">
+        <label for="returnSearchInput" class="form-label small fw-semibold text-muted mb-1">Find Active Borrowing Transaction</label>
+        <div class="position-relative">
+          <i data-lucide="search" class="admin-search-icon"></i>
+          <input
+            type="search"
+            id="returnSearchInput"
+            name="q"
+            value="{{ search }}"
+            class="form-control form-control-slms ps-5"
+            placeholder="Search by Student ID, Student Name, ISBN, Book Title, or Transaction ID..."
+          >
+        </div>
+      </div>
+      <div class="col-12 col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 py-2">Search Loans</button>
+        {% if search %}
+          <a href="{{ url_for('circulation.return_book') }}" class="btn btn-outline-secondary btn-sm py-2">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Currently Issued Books</h3>
+      <span class="small text-muted">{{ active_issues|length }} active unreturned transaction(s)</span>
+    </div>
+    <span class="small text-muted">Daily fine rate: {{ rules.fine_rate_decimal }}/day</span>
+  </div>
+
+  {% if active_issues %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Student</th>
+            <th>Book &amp; ISBN</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Est. Fine</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in active_issues %}
+            {% set eff_status = tx.effective_status(as_of=today) %}
+            {% set days_late = tx.overdue_days(as_of=today) %}
+            {% set est_fine = tx.computed_fine(as_of=today, fine_rate=rules.fine_rate_decimal) %}
+            <tr>
+              <td class="ps-3">
+                <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="fw-semibold text-decoration-none">
+                  {{ tx.transaction_code }}
+                </a>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ tx.student.user.full_name }}</div>
+                <div class="small text-muted">{{ tx.student.display_student_id }} &bull; {{ tx.student.roll_number }}</div>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ tx.book.title }}</div>
+                <code class="small">{{ tx.book.isbn }}</code>
+              </td>
+              <td class="small">{{ tx.issue_date.isoformat() }}</td>
+              <td class="small {% if eff_status == 'OVERDUE' %}text-danger fw-semibold{% endif %}">{{ tx.due_date.isoformat() }}</td>
+              <td>
+                {% if eff_status == 'OVERDUE' %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue ({{ days_late }}d)</span>
+                {% else %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                {% endif %}
+              </td>
+              <td class="fw-semibold {% if est_fine > 0 %}text-danger{% else %}text-muted{% endif %}">
+                {{ "%.2f"|format(est_fine) }}
+              </td>
+              <td class="text-end pe-3">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success d-inline-flex align-items-center gap-1"
+                  data-bs-toggle="modal"
+                  data-bs-target="#returnBookModal"
+                  data-return-url="{{ url_for('circulation.process_return', issue_id=tx.id) }}"
+                  data-book-title="{{ tx.book.title }}"
+                  data-student-name="{{ tx.student.user.full_name }} ({{ tx.student.display_student_id }})"
+                  data-txn-code="{{ tx.transaction_code }}"
+                  data-fine-estimate="{{ '%.2f'|format(est_fine) }}"
+                >
+                  <i data-lucide="corner-down-left" style="width:14px;height:14px;"></i>
+                  Return Book
+                </button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon">
+        <i data-lucide="check-circle-2" style="width:26px;height:26px;"></i>
+      </div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No active issued books found</h4>
+      <p class="small text-muted mb-0">All books matching your query have already been returned, or none are currently checked out.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Return Confirmation Modal -->
+<div class="modal fade" id="returnBookModal" tabindex="-1" aria-labelledby="returnBookModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold" id="returnBookModalLabel">Confirm Book Return</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="returnBookModalForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-body">
+          <p class="small text-dark mb-2">
+            Confirm return of <strong id="returnModalBookTitle">this book</strong> borrowed by <strong id="returnModalStudent"></strong>
+            (<code id="returnModalTxn"></code>)?
+          </p>
+          <div id="returnModalFineWarning" class="alert alert-warning small py-2 d-none"></div>
+          <div class="mb-3">
+            <label for="modalReturnDate" class="form-label small fw-semibold">Return Date</label>
+            <input type="date" id="modalReturnDate" name="return_date" class="form-control form-control-sm" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
+          </div>
+          <div class="mb-0">
+            <label for="modalReturnRemarks" class="form-label small fw-semibold">Condition / Remarks (Optional)</label>
+            <input type="text" id="modalReturnRemarks" name="remarks" class="form-control form-control-sm" maxlength="255" placeholder="e.g. Returned in good condition">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-success">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/circulation.js') }}"></script>
+{% endblock %}

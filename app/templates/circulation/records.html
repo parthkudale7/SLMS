@@ -1,0 +1,320 @@
+{% extends base_template %}
+{% block title %}Borrowing Records — {{ app_name }}{% endblock %}
+{% block page_title %}Issue &amp; Return &bull; Borrowing Records{% endblock %}
+
+{% block content %}
+{% set records_endpoint = 'admin.issue_return' if request.endpoint == 'admin.issue_return' else 'circulation.borrowing_records' %}
+
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="arrow-left-right" style="width:13px;height:13px;"></i>
+      Circulation Management
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Borrowing Records</h2>
+    <p class="text-muted small mb-0">Track book issues, returns, automatic overdue status, and assessed fines.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('circulation.return_book') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="corner-down-left" style="width:15px;height:15px;"></i>
+      Return Book
+    </a>
+    <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="book-plus" style="width:15px;height:15px;"></i>
+      Issue Book
+    </a>
+  </div>
+</section>
+
+{% include "circulation/_nav_tabs.html" %}
+
+<!-- Summary Cards -->
+<section class="mb-4" aria-label="Circulation Summary">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books Issued</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="layers" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ stats.total_issued }}</div>
+        <div class="stat-metric-footer">Cumulative recorded loans</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Issued</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="book-open" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ stats.currently_issued }}</div>
+        <div class="stat-metric-footer">Active unreturned copies</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue Books</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-triangle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ stats.overdue_books }}</div>
+        <div class="stat-metric-footer">Outstanding fines: {{ "%.2f"|format(stats.outstanding_fines) }}</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Today's Returns</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ stats.todays_returns }}</div>
+        <div class="stat-metric-footer">Returned on {{ today.isoformat() }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Filters -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for(records_endpoint) }}" class="row g-3 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label for="recSearch" class="form-label small fw-semibold text-muted mb-1">Search</label>
+        <input type="search" id="recSearch" name="q" value="{{ search }}" class="form-control form-control-slms" placeholder="Tx ID, Student, Title, ISBN">
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="recStatus" class="form-label small fw-semibold text-muted mb-1">Status</label>
+        <select id="recStatus" name="status" class="form-select form-control-slms">
+          <option value="">All Status</option>
+          <option value="ISSUED" {% if selected_status == 'ISSUED' %}selected{% endif %}>Issued</option>
+          <option value="OVERDUE" {% if selected_status == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+          <option value="RETURNED" {% if selected_status == 'RETURNED' %}selected{% endif %}>Returned</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="recStudent" class="form-label small fw-semibold text-muted mb-1">Student</label>
+        <select id="recStudent" name="student_id" class="form-select form-control-slms">
+          <option value="0">All Students</option>
+          {% for s in students %}
+            <option value="{{ s.id }}" {% if selected_student_id == s.id %}selected{% endif %}>{{ s.display_student_id }} - {{ s.user.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <label for="recBook" class="form-label small fw-semibold text-muted mb-1">Book</label>
+        <select id="recBook" name="book_id" class="form-select form-control-slms">
+          <option value="0">All Books</option>
+          {% for b in books %}
+            <option value="{{ b.id }}" {% if selected_book_id == b.id %}selected{% endif %}>{{ b.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-3 col-lg-3">
+        <div class="row g-2">
+          <div class="col-6">
+            <label for="recDateFrom" class="form-label small fw-semibold text-muted mb-1">From</label>
+            <input type="date" id="recDateFrom" name="date_from" value="{{ date_from }}" class="form-control form-control-slms">
+          </div>
+          <div class="col-6">
+            <label for="recDateTo" class="form-label small fw-semibold text-muted mb-1">To</label>
+            <input type="date" id="recDateTo" name="date_to" value="{{ date_to }}" class="form-control form-control-slms">
+          </div>
+        </div>
+      </div>
+      <div class="col-12 d-flex flex-wrap justify-content-between align-items-end gap-2">
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+          <div>
+            <label for="recSort" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+            <select id="recSort" name="sort" class="form-select form-select-sm form-control-slms">
+              <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Issue Date</option>
+              <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest Issue Date</option>
+              <option value="due_asc" {% if selected_sort == 'due_asc' %}selected{% endif %}>Due Date (Earliest)</option>
+              <option value="due_desc" {% if selected_sort == 'due_desc' %}selected{% endif %}>Due Date (Latest)</option>
+              <option value="student_asc" {% if selected_sort == 'student_asc' %}selected{% endif %}>Student Name (A–Z)</option>
+              <option value="title_asc" {% if selected_sort == 'title_asc' %}selected{% endif %}>Book Title (A–Z)</option>
+            </select>
+          </div>
+          <div>
+            <label for="recPerPage" class="form-label small fw-semibold text-muted mb-1">Rows / Page</label>
+            <select id="recPerPage" name="per_page" class="form-select form-select-sm form-control-slms">
+              <option value="12" {% if per_page == 12 %}selected{% endif %}>12</option>
+              <option value="24" {% if per_page == 24 %}selected{% endif %}>24</option>
+              <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+            </select>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          {% if search or selected_status or selected_student_id or selected_book_id or date_from or date_to or (selected_sort and selected_sort != 'newest') or (per_page and per_page != 12) %}
+            <a href="{{ url_for(records_endpoint) }}" class="btn btn-outline-secondary btn-sm">Reset Filters</a>
+          {% endif %}
+          <button type="submit" class="btn btn-primary btn-sm px-4">Apply Filters</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Records Table -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Borrowing Transactions</h3>
+      <span class="small text-muted">Showing {{ records|length }} of {{ pagination.total }} record(s)</span>
+    </div>
+  </div>
+
+  {% if records %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Student Name</th>
+            <th>Student ID</th>
+            <th>Book Title</th>
+            <th>ISBN</th>
+            <th>Issue Date</th>
+            <th>Due Date</th>
+            <th>Return Date</th>
+            <th>Status</th>
+            <th>Fine</th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in records %}
+            {% set eff_status = tx.effective_status(as_of=today) %}
+            {% set fine_val = tx.computed_fine(as_of=today, fine_rate=rules.fine_rate_decimal) %}
+            {% set unpaid_val = tx.outstanding_fine(as_of=today, fine_rate=rules.fine_rate_decimal) %}
+            <tr>
+              <td class="ps-3 fw-semibold">
+                <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="text-decoration-none">
+                  {{ tx.transaction_code }}
+                </a>
+              </td>
+              <td>{{ tx.student.user.full_name }}</td>
+              <td><span class="badge bg-light text-dark border">{{ tx.student.display_student_id }}</span></td>
+              <td class="fw-medium">{{ tx.book.title }}</td>
+              <td><code class="small">{{ tx.book.isbn }}</code></td>
+              <td class="small text-nowrap">{{ tx.issue_date.isoformat() }}</td>
+              <td class="small text-nowrap">{{ tx.due_date.isoformat() }}</td>
+              <td class="small text-nowrap">{{ tx.return_date.isoformat() if tx.return_date else '—' }}</td>
+              <td>
+                {% if eff_status == 'RETURNED' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                {% elif eff_status == 'OVERDUE' %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue</span>
+                {% else %}
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                {% endif %}
+              </td>
+              <td class="small fw-semibold">
+                {% if fine_val > 0 %}
+                  <span class="{% if unpaid_val > 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ "%.2f"|format(fine_val) }}
+                    {% if unpaid_val <= 0 %}(Paid){% endif %}
+                  </span>
+                {% else %}
+                  <span class="text-muted">0.00</span>
+                {% endif %}
+              </td>
+              <td class="text-end pe-3">
+                <div class="d-inline-flex gap-1">
+                  <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="btn btn-sm btn-outline-secondary" title="View Details">
+                    <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                  </a>
+                  {% if not tx.is_returned %}
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success"
+                      title="Return Book"
+                      data-bs-toggle="modal"
+                      data-bs-target="#returnBookModal"
+                      data-return-url="{{ url_for('circulation.process_return', issue_id=tx.id) }}"
+                      data-book-title="{{ tx.book.title }}"
+                      data-student-name="{{ tx.student.user.full_name }}"
+                      data-txn-code="{{ tx.transaction_code }}"
+                      data-fine-estimate="{{ '%.2f'|format(fine_val) }}"
+                    >
+                      <i data-lucide="corner-down-left" style="width:14px;height:14px;"></i>
+                    </button>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        <nav aria-label="Borrowing Records pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for(records_endpoint, page=pagination.prev_num, q=search, status=selected_status, student_id=selected_student_id, book_id=selected_book_id, date_from=date_from, date_to=date_to, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for(records_endpoint, page=p, q=search, status=selected_status, student_id=selected_student_id, book_id=selected_book_id, date_from=date_from, date_to=date_to, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for(records_endpoint, page=pagination.next_num, q=search, status=selected_status, student_id=selected_student_id, book_id=selected_book_id, date_from=date_from, date_to=date_to, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="arrow-left-right" style="width:26px;height:26px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No borrowing records found</h4>
+      <p class="small text-muted mb-3">Issue a book to start tracking library circulation transactions.</p>
+      <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-sm btn-primary">Issue First Book</a>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Return Confirmation Modal -->
+<div class="modal fade" id="returnBookModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold">Confirm Book Return</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="returnBookModalForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-body">
+          <p class="small text-dark mb-2">
+            Confirm return of <strong id="returnModalBookTitle">this book</strong> for <strong id="returnModalStudent"></strong> (<code id="returnModalTxn"></code>)?
+          </p>
+          <div id="returnModalFineWarning" class="alert alert-warning small py-2 d-none"></div>
+          <div class="mb-2">
+            <label for="recModalReturnDate" class="form-label small fw-semibold">Return Date</label>
+            <input type="date" id="recModalReturnDate" name="return_date" class="form-control form-control-sm" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-success">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/circulation.js') }}"></script>
+{% endblock %}

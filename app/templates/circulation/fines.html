@@ -1,0 +1,329 @@
+{% extends base_template %}
+{% block title %}Fine Management — {{ app_name }}{% endblock %}
+{% block page_title %}Overdue Fine Management{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="receipt" style="width:13px;height:13px;"></i>
+      Fines &amp; Payment Receipts
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Fine Management</h2>
+    <p class="text-muted small mb-0">
+      Automatic fine calculation using configured rate (<strong>{{ overview.fine_per_day }}/overdue day</strong>). Record verified payments and inspect receipts.
+    </p>
+  </div>
+  {% if current_user.is_admin %}
+    <div>
+      <a href="{{ url_for('admin.settings') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="sliders" style="width:15px;height:15px;"></i>
+        Configure Fine Rate
+      </a>
+    </div>
+  {% endif %}
+</section>
+
+{% include "circulation/_nav_tabs.html" %}
+
+<!-- Fine Summary Cards -->
+<section class="mb-4" aria-label="Fine Summary">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Outstanding Fines</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value text-danger">{{ "%.2f"|format(overview.total_outstanding) }}</div>
+        <div class="stat-metric-footer">Remaining unpaid fine balance</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Fines Collected</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value text-success">{{ "%.2f"|format(overview.total_collected) }}</div>
+        <div class="stat-metric-footer">{{ overview.payments|length }} payment receipt(s) recorded</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Configured Daily Fine Rate</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="sliders" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ "%.2f"|format(overview.fine_per_day) }}</div>
+        <div class="stat-metric-footer">Total assessed fines: {{ "%.2f"|format(overview.total_assessed) }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Filter & Sort Controls -->
+<section class="admin-panel mb-4" aria-label="Filter Overdue Fines">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('circulation.manage_fines') }}" class="row g-2 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label for="fineSearchInput" class="form-label small fw-semibold text-muted mb-1">Search Fine Ledger</label>
+        <input type="search" id="fineSearchInput" name="q" value="{{ search }}" class="form-control form-control-slms" placeholder="Tx ID, Student ID/Name, or Book Title...">
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="fineStatusSelect" class="form-label small fw-semibold text-muted mb-1">Status</label>
+        <select id="fineStatusSelect" name="status" class="form-select form-control-slms">
+          <option value="all" {% if not selected_status or selected_status == 'all' %}selected{% endif %}>All Fines</option>
+          <option value="unpaid" {% if selected_status == 'unpaid' %}selected{% endif %}>Unpaid Only</option>
+          <option value="settled" {% if selected_status == 'settled' %}selected{% endif %}>Settled Only</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <label for="fineSortSelect" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="fineSortSelect" name="sort" class="form-select form-control-slms">
+          <option value="outstanding_desc" {% if selected_sort == 'outstanding_desc' %}selected{% endif %}>Highest Outstanding</option>
+          <option value="fine_desc" {% if selected_sort == 'fine_desc' %}selected{% endif %}>Highest Total Fine</option>
+          <option value="fine_asc" {% if selected_sort == 'fine_asc' %}selected{% endif %}>Lowest Total Fine</option>
+          <option value="due_asc" {% if selected_sort == 'due_asc' %}selected{% endif %}>Earliest Due Date</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2 col-lg-1">
+        <label for="finePerPage" class="form-label small fw-semibold text-muted mb-1">Rows</label>
+        <select id="finePerPage" name="per_page" class="form-select form-control-slms">
+          <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+          <option value="15" {% if per_page == 15 %}selected{% endif %}>15</option>
+          <option value="30" {% if per_page == 30 %}selected{% endif %}>30</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-2 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 py-2">Apply</button>
+        {% if search or (selected_status and selected_status != 'all') or (selected_sort and selected_sort != 'outstanding_desc') or (per_page and per_page != 15) %}
+          <a href="{{ url_for('circulation.manage_fines') }}" class="btn btn-outline-secondary btn-sm py-2">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Fine-Bearing Transactions -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Transaction Fine Ledger</h3>
+      <span class="small text-muted">Showing {{ overview.fine_records|length }} of {{ overview.all_fine_records_count }} transaction(s) with overdue fines</span>
+    </div>
+  </div>
+
+  {% if overview.fine_records %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Student</th>
+            <th>Book</th>
+            <th class="text-center">Overdue Days</th>
+            <th>Total Fine</th>
+            <th>Paid</th>
+            <th>Outstanding</th>
+            <th>Loan Status</th>
+            <th class="text-end pe-3">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in overview.fine_records %}
+            {% set tx = item.issue %}
+            <tr>
+              <td class="ps-3 fw-semibold">
+                <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="text-decoration-none">{{ tx.transaction_code }}</a>
+              </td>
+              <td>
+                <div class="fw-medium">{{ tx.student.user.full_name }}</div>
+                <div class="small text-muted">{{ tx.student.display_student_id }}</div>
+              </td>
+              <td class="small">{{ tx.book.title }}</td>
+              <td class="text-center">{{ item.overdue_days }}d</td>
+              <td class="fw-semibold">{{ "%.2f"|format(item.computed_fine) }}</td>
+              <td class="text-success">{{ "%.2f"|format(item.paid_amount) }}</td>
+              <td class="fw-bold {% if item.outstanding_fine > 0 %}text-danger{% else %}text-success{% endif %}">{{ "%.2f"|format(item.outstanding_fine) }}</td>
+              <td>
+                {% if item.status == 'RETURNED' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue</span>
+                {% endif %}
+              </td>
+              <td class="text-end pe-3">
+                {% if item.outstanding_fine > 0 %}
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-warning text-dark fw-semibold"
+                    data-bs-toggle="modal"
+                    data-bs-target="#collectFineModal"
+                    data-pay-url="{{ url_for('circulation.record_fine_payment', issue_id=tx.id) }}"
+                    data-txn-code="{{ tx.transaction_code }}"
+                    data-student-name="{{ tx.student.user.full_name }}"
+                    data-outstanding="{{ '%.2f'|format(item.outstanding_fine) }}"
+                  >
+                    Record Payment
+                  </button>
+                {% else %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Settled</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if overview.pagination and overview.pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted">Page {{ overview.pagination.page }} of {{ overview.pagination.pages }} ({{ overview.pagination.total }} fine records)</span>
+        <nav aria-label="Fine ledger pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not overview.pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.manage_fines', page=overview.pagination.prev_num, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in overview.pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == overview.pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('circulation.manage_fines', page=p, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not overview.pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.manage_fines', page=overview.pagination.next_num, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="check" style="width:24px;height:24px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No overdue fines recorded</h4>
+      <p class="small text-muted mb-0">Any fines generated from overdue loans appear here automatically.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Fine Payment History -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Payment History</h3>
+      <span class="small text-muted">Audited receipt log</span>
+    </div>
+  </div>
+
+  {% if overview.payments %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Receipt #</th>
+            <th>Transaction ID</th>
+            <th>Student</th>
+            <th>Amount Paid</th>
+            <th>Method</th>
+            <th>Recorded By</th>
+            <th>Date / Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pay in overview.payments %}
+            <tr>
+              <td class="ps-3 fw-semibold"><code>{{ pay.receipt_number }}</code></td>
+              <td>
+                <a href="{{ url_for('circulation.transaction_detail', issue_id=pay.book_issue_id) }}" class="text-decoration-none">
+                  {{ pay.issue.transaction_code if pay.issue else '#' ~ pay.book_issue_id }}
+                </a>
+              </td>
+              <td>{{ pay.student.user.full_name if pay.student and pay.student.user else 'Student #' ~ pay.student_id }}</td>
+              <td class="fw-semibold text-success">{{ "%.2f"|format(pay.amount_decimal) }}</td>
+              <td><span class="badge bg-light text-dark border">{{ pay.payment_method }}</span></td>
+              <td class="small">{{ pay.recorded_by.full_name if pay.recorded_by else 'System' }}</td>
+              <td class="small text-muted">{{ pay.paid_at.strftime('%Y-%m-%d %H:%M UTC') if pay.paid_at else '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if overview.pagination and overview.pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted">Page {{ overview.pagination.page }} of {{ overview.pagination.pages }} ({{ overview.pagination.total }} fine records)</span>
+        <nav aria-label="Fine ledger pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not overview.pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.manage_fines', page=overview.pagination.prev_num, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in overview.pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == overview.pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('circulation.manage_fines', page=p, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not overview.pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.manage_fines', page=overview.pagination.next_num, q=search, status=selected_status, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="admin-panel-body text-muted small">No fine payments have been recorded yet.</div>
+  {% endif %}
+</section>
+
+<!-- Collect Fine Modal -->
+<div class="modal fade" id="collectFineModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold">Record Fine Payment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="collectFineForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ url_for('circulation.manage_fines') }}">
+        <div class="modal-body">
+          <p class="small text-dark mb-2">
+            Recording payment for <strong id="payModalStudent"></strong> (<code id="payModalTxn"></code>).
+          </p>
+          <div class="mb-3">
+            <label for="payModalAmount" class="form-label small fw-semibold">Amount Paid</label>
+            <input type="number" step="0.01" min="0.01" id="payModalAmount" name="amount_paid" class="form-control form-control-slms" required>
+            <div class="form-text" id="payModalOutstandingHint"></div>
+          </div>
+          <div class="mb-3">
+            <label for="payModalMethod" class="form-label small fw-semibold">Payment Method</label>
+            <select id="payModalMethod" name="payment_method" class="form-select form-control-slms">
+              {% for val, label in payment_form.payment_method.choices %}
+                <option value="{{ val }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-0">
+            <label for="payModalNotes" class="form-label small fw-semibold">Notes (Optional)</label>
+            <input type="text" id="payModalNotes" name="notes" class="form-control form-control-slms" maxlength="255" placeholder="Receipt ref or remarks">
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Confirm Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/circulation.js') }}"></script>
+{% endblock %}

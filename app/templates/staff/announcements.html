@@ -1,0 +1,94 @@
+{% extends base_template %}
+{% block title %}Library Announcements — {{ app_name }}{% endblock %}
+{% block page_title %}Student Announcements{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner mb-4">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="megaphone" style="width:13px;height:13px;"></i>
+      Staff Broadcast Terminal
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Library Announcements</h2>
+    <p class="text-muted small mb-0">
+      Publish official library notices, schedule changes, or reading events directly to student notification centers.
+    </p>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Send New Announcement</h3>
+      </div>
+      <div class="admin-panel-body">
+        <form method="POST" action="{{ url_for(post_endpoint) }}" class="d-flex flex-column gap-3">
+          {{ form.hidden_tag() }}
+
+          <div>
+            <label for="{{ form.title.id }}" class="form-label small fw-semibold text-dark">{{ form.title.label.text }} *</label>
+            {{ form.title(class="form-control form-control-slms") }}
+            {% for err in form.title.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+
+          <div>
+            <label for="{{ form.target_audience.id }}" class="form-label small fw-semibold text-dark">{{ form.target_audience.label.text }}</label>
+            {{ form.target_audience(class="form-select form-control-slms") }}
+          </div>
+
+          <div>
+            <label for="{{ form.message.id }}" class="form-label small fw-semibold text-dark">{{ form.message.label.text }} *</label>
+            {{ form.message(class="form-control form-control-slms") }}
+            {% for err in form.message.errors %}
+              <div class="text-danger small mt-1">{{ err }}</div>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 d-inline-flex justify-content-center align-items-center gap-2">
+            <i data-lucide="send" style="width:15px;height:15px;"></i>
+            Publish Announcement
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Published Announcements</h3>
+        <span class="small text-muted">{{ announcements|length }} recent notice(s)</span>
+      </div>
+      <div class="admin-panel-body">
+        {% if announcements %}
+          <div class="d-flex flex-column gap-3">
+            {% for ann in announcements %}
+              <div class="border rounded-3 p-3 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-1">
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ ann.audience_label }}</span>
+                  <span class="small text-muted">{{ ann.created_at.strftime('%b %d, %Y %H:%M UTC') }}</span>
+                </div>
+                <h4 class="h6 fw-bold text-dark mb-1">{{ ann.title }}</h4>
+                <p class="small text-muted mb-2" style="white-space:pre-line;">{{ ann.message }}</p>
+                <div class="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                  <span>Sent by <strong>{{ ann.sender_name }}</strong> ({{ ann.sender_role }})</span>
+                  <span>Delivered to <strong>{{ ann.recipients_count }}</strong> student(s)</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state-box">
+            <div class="empty-state-icon"><i data-lucide="megaphone" style="width:24px;height:24px;"></i></div>
+            <h4 class="h6 fw-semibold text-dark mb-1">No announcements published yet</h4>
+            <p class="small text-muted mb-0">Announcements sent here appear immediately in targeted students' Notification Centers.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

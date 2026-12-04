@@ -1,0 +1,140 @@
+{% extends "student/base_student.html" %}
+{% block title %}My Fines — {{ app_name }}{% endblock %}
+{% block page_title %}My Fines &amp; Receipts{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="receipt" style="width:13px;height:13px;"></i>
+      Fine Statement
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">My Fines</h2>
+    <p class="text-muted small mb-0">View assessed overdue fines, reasons, and verified payment receipts recorded by library staff (Rate: {{ fines_data.daily_rate }}/day).</p>
+  </div>
+</section>
+
+<!-- Fine KPI Summary -->
+<section class="mb-4">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Outstanding Fines</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-circle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value {% if fines_data.has_outstanding %}text-danger{% endif %}">{{ fines_data.outstanding_total }}</div>
+        <div class="stat-metric-footer">Payable at the Library Circulation Desk</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Paid Fines</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value text-success">{{ fines_data.paid_total }}</div>
+        <div class="stat-metric-footer">{{ fines_data.payment_history|length }} payment receipt(s)</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Assessed</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="calculator" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ fines_data.assessed_total }}</div>
+        <div class="stat-metric-footer">Lifetime assessed overdue fines</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if fines_data.has_outstanding %}
+  <div class="alert alert-warning small mb-4" role="alert">
+    <strong>Notice:</strong> Please settle outstanding overdue fines ({{ fines_data.outstanding_total }}) at the Library Circulation Desk. Staff will record your verified payment and issue an official receipt.
+  </div>
+{% endif %}
+
+<!-- Fine Breakdown -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-header">
+    <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Assessed Fine Details</h3>
+  </div>
+  {% if fines_data.fine_items %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Book Title</th>
+            <th>Reason</th>
+            <th>Fine Amount</th>
+            <th>Paid</th>
+            <th>Outstanding</th>
+            <th class="pe-3">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in fines_data.fine_items %}
+            <tr>
+              <td class="ps-3 fw-semibold"><code>{{ item.transaction_code }}</code></td>
+              <td>{{ item.book_title }}</td>
+              <td class="text-muted">{{ item.reason }}</td>
+              <td class="fw-semibold">{{ item.fine_amount }}</td>
+              <td class="text-success">{{ item.paid_amount }}</td>
+              <td class="fw-bold {% if not item.is_settled %}text-danger{% else %}text-success{% endif %}">{{ item.outstanding_amount }}</td>
+              <td class="pe-3">
+                {% if item.is_settled %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Paid</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Unpaid</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="admin-panel-body small text-muted">You have zero overdue fines. Keep up the timely returns!</div>
+  {% endif %}
+</section>
+
+<!-- Paid Fine Receipts -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Payment Receipts</h3>
+  </div>
+  {% if fines_data.payment_history %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Receipt #</th>
+            <th>Transaction ID</th>
+            <th>Book</th>
+            <th>Amount Paid</th>
+            <th>Method</th>
+            <th class="pe-3">Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pay in fines_data.payment_history %}
+            <tr>
+              <td class="ps-3"><code>{{ pay.receipt_number }}</code></td>
+              <td><code>{{ pay.transaction_code }}</code></td>
+              <td>{{ pay.book_title }}</td>
+              <td class="fw-semibold text-success">{{ pay.amount_paid }}</td>
+              <td><span class="badge bg-light text-dark border">{{ pay.payment_method }}</span></td>
+              <td class="pe-3 text-muted">{{ pay.paid_at }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="admin-panel-body small text-muted">No fine payment receipts recorded.</div>
+  {% endif %}
+</section>
+{% endblock %}

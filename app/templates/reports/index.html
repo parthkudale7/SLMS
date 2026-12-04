@@ -1,0 +1,465 @@
+{% extends base_template %}
+{% block title %}Reports &amp; Analytics — {{ app_name }}{% endblock %}
+{% block page_title %}Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+{% set reports_endpoint = 'admin.reports' if request.endpoint == 'admin.reports' else 'reports.dashboard' %}
+
+<!-- Printable Header (Visible primarily when printing) -->
+<div class="d-none d-print-block mb-3 pb-2 border-bottom">
+  <h1 class="h4 fw-bold mb-1">{{ library_name }}</h1>
+  <div class="h6 mb-1">{{ table_data.title }}</div>
+  <div class="small text-muted">
+    Selected Date Range: {{ date_ctx.display_range }} &bull; Generated: {{ generated_at_str }} &bull; {{ table_data.summary_note }}
+  </div>
+</div>
+
+<!-- Page Banner -->
+<section class="admin-welcome-banner no-print">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="bar-chart-3" style="width:13px;height:13px;"></i>
+      Institutional Intelligence
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Reports &amp; Analytics</h2>
+    <p class="text-muted small mb-0">
+      Live database analytics across books, circulation, overdue tracking, and fine collections &bull; Active window: <strong>{{ date_ctx.display_range }}</strong>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a
+      href="{{ url_for('reports.export_pdf', report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat(), q=search, status=selected_status, sort=selected_sort) }}"
+      class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1"
+    >
+      <i data-lucide="file-text" style="width:15px;height:15px;"></i>
+      Download PDF
+    </a>
+    <a
+      href="{{ url_for('reports.export_excel', report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat(), q=search, status=selected_status, sort=selected_sort) }}"
+      class="btn btn-outline-success btn-sm d-inline-flex align-items-center gap-1"
+    >
+      <i data-lucide="file-spreadsheet" style="width:15px;height:15px;"></i>
+      Export Excel
+    </a>
+    <button type="button" id="printReportBtn" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="printer" style="width:15px;height:15px;"></i>
+      Print Report
+    </button>
+  </div>
+</section>
+
+<!-- Date-Based Report Filter Bar -->
+<section class="admin-panel mb-4 no-print" aria-label="Date Range Selection">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for(reports_endpoint) }}" id="reportDateFilterForm" class="row g-3 align-items-end">
+      <input type="hidden" name="report_type" value="{{ selected_report_type }}">
+      <input type="hidden" name="q" value="{{ search }}">
+      <input type="hidden" name="status" value="{{ selected_status }}">
+      <input type="hidden" name="sort" value="{{ selected_sort }}">
+
+      <div class="col-12 col-lg-5">
+        <span class="form-label small fw-semibold text-muted d-block mb-1">Quick Date Presets</span>
+        <div class="d-flex flex-wrap gap-1">
+          {% for key, label in date_presets.items() %}
+            {% if key != 'custom' %}
+              <a
+                href="{{ url_for(reports_endpoint, preset=key, report_type=selected_report_type, q=search, status=selected_status, sort=selected_sort) }}"
+                class="btn btn-sm {% if date_ctx.preset == key %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+              >
+                {{ label }}
+              </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="col-6 col-sm-4 col-lg-2">
+        <label for="reportDateFrom" class="form-label small fw-semibold text-muted mb-1">Custom Start Date</label>
+        <input type="date" id="reportDateFrom" name="date_from" value="{{ date_ctx.date_from.isoformat() }}" class="form-control form-control-sm form-control-slms">
+      </div>
+
+      <div class="col-6 col-sm-4 col-lg-2">
+        <label for="reportDateTo" class="form-label small fw-semibold text-muted mb-1">Custom End Date</label>
+        <input type="date" id="reportDateTo" name="date_to" value="{{ date_ctx.date_to.isoformat() }}" class="form-control form-control-sm form-control-slms">
+      </div>
+
+      <div class="col-12 col-sm-4 col-lg-3 d-flex gap-2">
+        <input type="hidden" name="preset" value="custom">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply Date Range</button>
+        <a href="{{ url_for(reports_endpoint, report_type=selected_report_type) }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- 8 Analytics KPI Cards (Live Database) -->
+<section class="mb-4" aria-label="Library Analytics Metrics">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="book-copy" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_books }}</div>
+        <div class="stat-metric-footer">{{ metrics.total_copies }} total copies &bull; {{ metrics.available_copies }} available</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Students</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="graduation-cap" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_students }}</div>
+        <div class="stat-metric-footer">{{ metrics.active_students }} active account(s)</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Librarians</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="user-check" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_librarians }}</div>
+        <div class="stat-metric-footer">{{ metrics.active_librarians }} active staff member(s)</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books Issued</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="layers" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_books_issued }}</div>
+        <div class="stat-metric-footer">{{ metrics.issued_in_range }} issued in selected range</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Borrowed Books</span>
+          <span class="stat-metric-icon stat-icon-warning"><i data-lucide="book-open" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.currently_borrowed_books }}</div>
+        <div class="stat-metric-footer">Active unreturned circulation loans</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Returned Books</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.returned_books }}</div>
+        <div class="stat-metric-footer">{{ metrics.returned_in_range }} returned in selected range</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue Books</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-triangle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.overdue_books }}</div>
+        <div class="stat-metric-footer">Unpaid fines balance: {{ metrics.outstanding_fines_str }}</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Fines Collected</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="receipt" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_fines_collected_str }}</div>
+        <div class="stat-metric-footer">{{ metrics.fines_in_range_str }} collected in selected range</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 Interactive Charts -->
+<section class="mb-4 no-print" aria-label="Interactive Analytics Charts">
+  <div class="row g-3 g-lg-4">
+    <!-- 1. Monthly Book Issuing Trends -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="trending-up" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+            Monthly Book Issuing Trends
+          </h3>
+          <span class="badge bg-light text-dark border">{{ charts.issuing_trends.total }} Issues</span>
+        </div>
+        <div class="admin-panel-body">
+          <div class="chart-canvas-wrap">
+            <canvas id="chartIssuingTrends"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Monthly Book Return Trends -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="corner-down-left" style="width:17px;height:17px;color:var(--color-success);"></i>
+            Monthly Book Return Trends
+          </h3>
+          <span class="badge bg-light text-dark border">{{ charts.return_trends.total }} Returns</span>
+        </div>
+        <div class="admin-panel-body">
+          <div class="chart-canvas-wrap">
+            <canvas id="chartReturnTrends"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Most Borrowed Books (Top 10) -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="award" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+            Most Borrowed Books (Top 10)
+          </h3>
+        </div>
+        <div class="admin-panel-body">
+          {% if charts.top_books.labels %}
+            <div class="chart-canvas-wrap"><canvas id="chartTopBooks"></canvas></div>
+          {% else %}
+            <div class="chart-empty-state">
+              <p class="chart-empty-title">No borrowing data in selected range</p>
+              <p class="chart-empty-desc">Top borrowed titles will appear automatically as loans are recorded.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Most Active Students -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="users" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+            Most Active Students
+          </h3>
+        </div>
+        <div class="admin-panel-body">
+          {% if charts.top_students.labels %}
+            <div class="chart-canvas-wrap"><canvas id="chartTopStudents"></canvas></div>
+          {% else %}
+            <div class="chart-empty-state">
+              <p class="chart-empty-title">No student borrowing activity in range</p>
+              <p class="chart-empty-desc">Top active student borrowers appear once issues are logged.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Book Category Distribution -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="pie-chart" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+            Book Category Distribution
+          </h3>
+        </div>
+        <div class="admin-panel-body">
+          {% if charts.category_distribution.labels %}
+            <div class="chart-canvas-wrap"><canvas id="chartCategoryDist"></canvas></div>
+          {% else %}
+            <div class="chart-empty-state">
+              <p class="chart-empty-title">No categories defined</p>
+              <p class="chart-empty-desc">Add categories and books to visualize catalog distribution.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Overdue Books Statistics -->
+    <div class="col-12 col-lg-6">
+      <div class="admin-panel h-100">
+        <div class="admin-panel-header">
+          <h3 class="admin-panel-title">
+            <i data-lucide="alert-octagon" style="width:17px;height:17px;color:var(--color-danger);"></i>
+            Overdue Books Statistics
+          </h3>
+        </div>
+        <div class="admin-panel-body">
+          {% if charts.overdue_stats.counts|sum > 0 %}
+            <div class="chart-canvas-wrap"><canvas id="chartOverdueStats"></canvas></div>
+          {% else %}
+            <div class="chart-empty-state">
+              <p class="chart-empty-title">No circulation transactions in selected range</p>
+              <p class="chart-empty-desc">Timeliness and overdue statistics appear once books are borrowed.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 Report Tables Section -->
+<section class="admin-panel" aria-label="Detailed Tabular Reports">
+  <div class="admin-panel-header flex-wrap gap-2">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">{{ table_data.title }}</h3>
+      <span class="small text-muted">{{ table_data.summary_note }}</span>
+    </div>
+
+    <!-- Report Type Selector Tabs -->
+    <div class="d-flex flex-wrap gap-1 no-print">
+      {% for rkey, rlabel in report_types.items() %}
+        <a
+          href="{{ url_for(reports_endpoint, report_type=rkey, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat()) }}"
+          class="btn btn-sm {% if selected_report_type == rkey %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+        >
+          {{ rlabel }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Search / Filter / Sort Bar -->
+  <div class="admin-panel-body border-bottom bg-light no-print">
+    <form method="GET" action="{{ url_for(reports_endpoint) }}" class="row g-2 align-items-end">
+      <input type="hidden" name="report_type" value="{{ selected_report_type }}">
+      <input type="hidden" name="preset" value="{{ date_ctx.preset }}">
+      <input type="hidden" name="date_from" value="{{ date_ctx.date_from.isoformat() }}">
+      <input type="hidden" name="date_to" value="{{ date_ctx.date_to.isoformat() }}">
+
+      <div class="col-12 col-md-5">
+        <label for="reportTableSearch" class="form-label small fw-semibold text-muted mb-1">Search Table</label>
+        <input type="search" id="reportTableSearch" name="q" value="{{ search }}" class="form-control form-control-sm form-control-slms" placeholder="Search by ID, name, title, ISBN, receipt...">
+      </div>
+
+      <div class="col-6 col-md-3">
+        <label for="reportTableStatus" class="form-label small fw-semibold text-muted mb-1">Filter</label>
+        <select id="reportTableStatus" name="status" class="form-select form-select-sm form-control-slms">
+          <option value="">All Records</option>
+          {% if selected_report_type == 'borrowing' %}
+            <option value="ISSUED" {% if selected_status == 'ISSUED' %}selected{% endif %}>Issued</option>
+            <option value="OVERDUE" {% if selected_status == 'OVERDUE' %}selected{% endif %}>Overdue</option>
+            <option value="RETURNED" {% if selected_status == 'RETURNED' %}selected{% endif %}>Returned</option>
+          {% elif selected_report_type == 'students' %}
+            <option value="ACTIVE" {% if selected_status == 'ACTIVE' %}selected{% endif %}>Active Accounts</option>
+            <option value="INACTIVE" {% if selected_status == 'INACTIVE' %}selected{% endif %}>Inactive Accounts</option>
+            <option value="OVERDUE" {% if selected_status == 'OVERDUE' %}selected{% endif %}>Has Overdue Books</option>
+          {% elif selected_report_type == 'fines' %}
+            <option value="Cash" {% if selected_status == 'Cash' %}selected{% endif %}>Cash</option>
+            <option value="Card" {% if selected_status == 'Card' %}selected{% endif %}>Card</option>
+            <option value="UPI" {% if selected_status == 'UPI' %}selected{% endif %}>UPI</option>
+            <option value="Bank Transfer" {% if selected_status == 'Bank Transfer' %}selected{% endif %}>Bank Transfer</option>
+          {% elif selected_report_type == 'inventory' %}
+            <option value="AVAILABLE" {% if selected_status == 'AVAILABLE' %}selected{% endif %}>Available</option>
+            <option value="OUT_OF_STOCK" {% if selected_status == 'OUT_OF_STOCK' %}selected{% endif %}>Out of Stock</option>
+          {% endif %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-2">
+        <label for="reportTableSort" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="reportTableSort" name="sort" class="form-select form-select-sm form-control-slms">
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest / Top</option>
+          <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest</option>
+          <option value="title_asc" {% if selected_sort == 'title_asc' %}selected{% endif %}>Name / Title A-Z</option>
+          <option value="fine_desc" {% if selected_sort == 'fine_desc' %}selected{% endif %}>Highest Fine / Borrows</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply</button>
+        {% if search or selected_status or selected_sort != 'newest' %}
+          <a href="{{ url_for(reports_endpoint, report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat()) }}" class="btn btn-outline-secondary btn-sm">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Report Data Table -->
+  {% if table_data.rows %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            {% for col in table_data.columns %}
+              <th class="{% if loop.first %}ps-3{% elif loop.last %}pe-3{% endif %}">{{ col.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table_data.rows %}
+            <tr>
+              {% for col in table_data.columns %}
+                {% set val = row[col.key] %}
+                <td class="{% if loop.first %}ps-3 fw-semibold{% elif loop.last %}pe-3{% endif %}">
+                  {% if col.key == 'status' %}
+                    {% if val in ('RETURNED', 'Available') %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">{{ val }}</span>
+                    {% elif val in ('OVERDUE', 'Out of Stock') %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ val }}</span>
+                    {% else %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ val }}</span>
+                    {% endif %}
+                  {% else %}
+                    {{ val }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if table_data.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex justify-content-between align-items-center no-print">
+        <span class="small text-muted">Page {{ table_data.page }} of {{ table_data.pages }} ({{ table_data.total_count }} records)</span>
+        <nav aria-label="Report pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not table_data.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for(reports_endpoint, page=table_data.page - 1, report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat(), q=search, status=selected_status, sort=selected_sort) }}">Previous</a>
+            </li>
+            {% for p in range(1, table_data.pages + 1) %}
+              <li class="page-item {% if p == table_data.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for(reports_endpoint, page=p, report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat(), q=search, status=selected_status, sort=selected_sort) }}">{{ p }}</a>
+              </li>
+            {% endfor %}
+            <li class="page-item {% if not table_data.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for(reports_endpoint, page=table_data.page + 1, report_type=selected_report_type, preset=date_ctx.preset, date_from=date_ctx.date_from.isoformat(), date_to=date_ctx.date_to.isoformat(), q=search, status=selected_status, sort=selected_sort) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="file-bar-chart" style="width:26px;height:26px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No records found for this report</h4>
+      <p class="small text-muted mb-0">Try expanding the date range or clearing your search and status filters.</p>
+    </div>
+  {% endif %}
+</section>
+
+<script type="application/json" id="reportsChartsDataJson">{{ charts|tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

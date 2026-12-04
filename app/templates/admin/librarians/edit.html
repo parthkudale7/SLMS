@@ -1,0 +1,112 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Edit Librarian — {{ app_name }}{% endblock %}
+{% block page_title %}Edit Librarian{% endblock %}
+
+{% block content %}
+
+<div class="mb-3 d-flex flex-wrap gap-2">
+  <a href="{{ url_for('admin.manage_staff') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+    <i data-lucide="arrow-left" style="width:14px;height:14px;"></i>
+    Back to Manage Librarians
+  </a>
+  <a href="{{ url_for('admin.view_librarian', user_id=librarian_user.id) }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+    <i data-lucide="eye" style="width:14px;height:14px;"></i>
+    View Profile
+  </a>
+  <a href="{{ url_for('admin.reset_librarian_password', user_id=librarian_user.id) }}" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1">
+    <i data-lucide="key-round" style="width:14px;height:14px;"></i>
+    Reset Password
+  </a>
+</div>
+
+<div class="admin-panel" style="max-width:860px;">
+  <div class="admin-panel-header">
+    <h2 class="admin-panel-title">
+      <i data-lucide="pencil" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+      Edit Librarian: {{ librarian_user.full_name }}
+    </h2>
+    <span class="badge bg-light text-dark border">
+      {{ librarian_user.librarian.display_staff_id if librarian_user.librarian else 'LIB-' ~ '%04d'|format(librarian_user.id) }}
+    </span>
+  </div>
+
+  <div class="admin-panel-body">
+    <form method="POST" action="{{ url_for('admin.edit_librarian', user_id=librarian_user.id) }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="row g-3">
+        <!-- Full Name -->
+        <div class="col-md-6">
+          <label for="{{ form.full_name.id }}" class="form-label small fw-semibold">
+            Full Name <span class="text-danger">*</span>
+          </label>
+          {{ form.full_name(class="form-control form-control-slms" + (" is-invalid" if form.full_name.errors else "")) }}
+          {% for error in form.full_name.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Email Address -->
+        <div class="col-md-6">
+          <label for="{{ form.email.id }}" class="form-label small fw-semibold">
+            Email Address <span class="text-danger">*</span>
+          </label>
+          {{ form.email(class="form-control form-control-slms" + (" is-invalid" if form.email.errors else "")) }}
+          {% for error in form.email.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Staff ID -->
+        <div class="col-md-6">
+          <label for="{{ form.staff_id.id }}" class="form-label small fw-semibold">
+            Staff ID <span class="text-danger">*</span>
+          </label>
+          {{ form.staff_id(class="form-control form-control-slms" + (" is-invalid" if form.staff_id.errors else "")) }}
+          {% for error in form.staff_id.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Phone Number -->
+        <div class="col-md-6">
+          <label for="{{ form.phone_number.id }}" class="form-label small fw-semibold">
+            Phone Number <span class="text-muted fw-normal">(Optional)</span>
+          </label>
+          {{ form.phone_number(class="form-control form-control-slms" + (" is-invalid" if form.phone_number.errors else "")) }}
+          {% for error in form.phone_number.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+
+        <!-- Department -->
+        <div class="col-md-12">
+          <label for="{{ form.department.id }}" class="form-label small fw-semibold">
+            Department <span class="text-danger">*</span>
+          </label>
+          {{ form.department(class="form-control form-control-slms" + (" is-invalid" if form.department.errors else "")) }}
+          {% for error in form.department.errors %}
+            <div class="invalid-feedback d-block">{{ error }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="alert alert-light border small text-muted mt-3 mb-0 d-flex align-items-center gap-2">
+        <i data-lucide="lock" style="width:16px;height:16px;color:var(--color-secondary);flex-shrink:0;"></i>
+        <span>Editing profile details never modifies the librarian's password. Use <strong>Reset Password</strong> if a credential change is needed.</span>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+        <button type="submit" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+          <i data-lucide="save" style="width:15px;height:15px;"></i>
+          Save Changes
+        </button>
+        <a href="{{ url_for('admin.view_librarian', user_id=librarian_user.id) }}" class="btn btn-sm btn-outline-secondary">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

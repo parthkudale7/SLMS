@@ -1,0 +1,137 @@
+{% extends base_template %}
+{% block title %}Issue Book — {{ app_name }}{% endblock %}
+{% block page_title %}Issue Book{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="book-plus" style="width:13px;height:13px;"></i>
+      Circulation Terminal
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Issue Book</h2>
+    <p class="text-muted small mb-0">
+      Issue available book copies to active registered students. Rules: max <strong>{{ rules.max_books_per_student }}</strong> active loan(s),
+      default <strong>{{ rules.default_borrow_days }}</strong> days, overdue fine <strong>{{ rules.fine_rate_decimal }}/day</strong>.
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('circulation.borrowing_records') }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+      All Records
+    </a>
+  </div>
+</section>
+
+{% include "circulation/_nav_tabs.html" %}
+
+<div class="admin-panel">
+  <div class="admin-panel-header">
+    <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Issue Transaction Form</h3>
+    <span class="small text-muted">Active students &amp; available titles only</span>
+  </div>
+  <div class="admin-panel-body">
+    <form method="POST" action="{{ url_for('circulation.issue_book') }}" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="row g-4">
+        <!-- Student Section -->
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 bg-light h-100">
+            <h4 class="h6 fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+              <i data-lucide="graduation-cap" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+              Borrower Details
+            </h4>
+
+            <div class="mb-3">
+              <label for="student_id" class="form-label small fw-semibold">{{ form.student_id.label.text }} <span class="text-danger">*</span></label>
+              {{ form.student_id(class="form-select form-control-slms" + (" is-invalid" if form.student_id.errors else ""), id="student_id") }}
+              {% for err in form.student_id.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+              <div class="form-text" id="previewStudentLoans">Select an active student above to inspect details.</div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-12 col-sm-6">
+                <label for="previewStudentId" class="form-label small text-muted mb-1">Student ID</label>
+                <input type="text" id="previewStudentId" class="form-control form-control-sm bg-white" readonly placeholder="Auto-populated">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="previewStudentName" class="form-label small text-muted mb-1">Student Name</label>
+                <input type="text" id="previewStudentName" class="form-control form-control-sm bg-white" readonly placeholder="Auto-populated">
+              </div>
+              <div class="col-12">
+                <label for="previewStudentEmail" class="form-label small text-muted mb-1">Student Email</label>
+                <input type="text" id="previewStudentEmail" class="form-control form-control-sm bg-white" readonly placeholder="Auto-populated">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Book Section -->
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 bg-light h-100">
+            <h4 class="h6 fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+              <i data-lucide="book-open" style="width:17px;height:17px;color:var(--color-secondary);"></i>
+              Book Selection
+            </h4>
+
+            <div class="mb-3">
+              <label for="book_id" class="form-label small fw-semibold">{{ form.book_id.label.text }} <span class="text-danger">*</span></label>
+              {{ form.book_id(class="form-select form-control-slms" + (" is-invalid" if form.book_id.errors else ""), id="book_id") }}
+              {% for err in form.book_id.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+              <div class="form-text" id="previewBookStock">Select an available book above to inspect details.</div>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-12">
+                <label for="previewBookTitle" class="form-label small text-muted mb-1">Book Title</label>
+                <input type="text" id="previewBookTitle" class="form-control form-control-sm bg-white" readonly placeholder="Auto-populated">
+              </div>
+              <div class="col-12">
+                <label for="previewBookIsbn" class="form-label small text-muted mb-1">ISBN</label>
+                <input type="text" id="previewBookIsbn" class="form-control form-control-sm bg-white" readonly placeholder="Auto-populated">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dates & Remarks -->
+        <div class="col-12 col-md-4">
+          <label for="issue_date" class="form-label small fw-semibold">{{ form.issue_date.label.text }} <span class="text-danger">*</span></label>
+          {{ form.issue_date(class="form-control form-control-slms" + (" is-invalid" if form.issue_date.errors else ""), id="issue_date", **{"data-default-days": rules.default_borrow_days}) }}
+          {% for err in form.issue_date.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="due_date" class="form-label small fw-semibold">{{ form.due_date.label.text }} <span class="text-danger">*</span></label>
+          {{ form.due_date(class="form-control form-control-slms" + (" is-invalid" if form.due_date.errors else ""), id="due_date") }}
+          {% for err in form.due_date.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+
+        <div class="col-12 col-md-4">
+          <label for="remarks" class="form-label small fw-semibold">{{ form.remarks.label.text }}</label>
+          {{ form.remarks(class="form-control form-control-slms" + (" is-invalid" if form.remarks.errors else ""), id="remarks") }}
+          {% for err in form.remarks.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="{{ url_for('circulation.borrowing_records') }}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary-custom d-inline-flex align-items-center gap-1">
+          <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+          Confirm Issue Book
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="application/json" id="studentsMetaJson">{{ students_meta|tojson }}</script>
+<script type="application/json" id="booksMetaJson">{{ books_meta|tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/circulation.js') }}"></script>
+{% endblock %}

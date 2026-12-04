@@ -1,0 +1,126 @@
+{% extends "librarian/base_librarian.html" %}
+{% block title %}My Activity Logs — {{ app_name }}{% endblock %}
+{% block page_title %}My Activity Logs{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="scroll-text" style="width:13px;height:13px;"></i>
+      Librarian Audit Trail
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">My Activity Logs</h2>
+    <p class="text-muted small mb-0">
+      Read-only audit history of your sign-ins, book catalog updates, issuing/return actions, and fine collections.
+    </p>
+  </div>
+</section>
+
+<!-- Filters -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('librarian.my_activity') }}" class="row g-3 align-items-end">
+      <div class="col-12 col-md-6">
+        <label for="libLogSearch" class="form-label small fw-semibold text-muted mb-1">Search Activity</label>
+        <input type="search" id="libLogSearch" name="q" value="{{ search_query }}" class="form-control form-control-slms" placeholder="Search by book title, transaction ID, or action...">
+      </div>
+      <div class="col-12 col-md-4">
+        <label for="libLogAction" class="form-label small fw-semibold text-muted mb-1">Action Type</label>
+        <select id="libLogAction" name="action" class="form-select form-control-slms">
+          <option value="">All Actions</option>
+          {% for code, label in action_labels.items() %}
+            <option value="{{ code }}" {% if selected_action == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 py-2">Filter</button>
+        {% if search_query or selected_action %}
+          <a href="{{ url_for('librarian.my_activity') }}" class="btn btn-outline-secondary btn-sm py-2">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Logs Table -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Recorded Activities</h3>
+      <span class="small text-muted">Showing {{ logs|length }} of {{ pagination.total }} entry/entries for {{ user.full_name }}</span>
+    </div>
+  </div>
+
+  {% if logs %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Action</th>
+            <th>Librarian</th>
+            <th>Activity Description</th>
+            <th>Status</th>
+            <th class="pe-3">Timestamp</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="ps-3">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ log.action_label }}</span>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ log.actor_name }}</div>
+                <div class="text-muted">{{ log.actor_email }}</div>
+              </td>
+              <td>{{ log.description }}</td>
+              <td>
+                {% if log.status == 'SUCCESS' %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">SUCCESS</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ log.status }}</span>
+                {% endif %}
+              </td>
+              <td class="pe-3 text-muted text-nowrap">
+                {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') if log.created_at else '—' }}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        <nav aria-label="Librarian activity pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('librarian.my_activity', page=pagination.prev_num, q=search_query, action=selected_action) }}">Previous</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('librarian.my_activity', page=p, q=search_query, action=selected_action) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('librarian.my_activity', page=pagination.next_num, q=search_query, action=selected_action) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="scroll-text" style="width:24px;height:24px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No activity entries matched</h4>
+      <p class="small text-muted mb-0">Audited login, book, and circulation actions will appear here automatically.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

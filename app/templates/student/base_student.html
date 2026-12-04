@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" class="admin-html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Student Portal — {{ app_name }}{% endblock %}</title>
+
+  <!-- Google Fonts — Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js" defer></script>
+
+  <!-- SLMS Stylesheets -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/student.css') }}">
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="admin-body">
+
+  <div class="admin-shell" id="adminShell">
+
+    <!-- Mobile Backdrop -->
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
+    <!-- ═══ Student Portal Sidebar ═══ -->
+    <aside class="admin-sidebar student-sidebar" aria-label="Student Portal Navigation">
+      <div class="admin-sidebar-brand">
+        <a href="{{ url_for('student.dashboard') }}" class="admin-brand-link">
+          <span class="admin-brand-icon">
+            <i data-lucide="book-open" style="width:20px;height:20px;"></i>
+          </span>
+          <span class="admin-brand-text">SLMS</span>
+          <span class="admin-brand-badge student-portal-badge">Student</span>
+        </a>
+        <button type="button" class="admin-sidebar-close d-lg-none" id="sidebarCloseBtn" aria-label="Close sidebar">
+          <i data-lucide="x" style="width:18px;height:18px;"></i>
+        </button>
+      </div>
+
+      <nav class="admin-sidebar-nav">
+        <div class="admin-sidebar-section">Student Portal</div>
+        <ul>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.dashboard') }}" title="Dashboard" class="admin-nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+              <i data-lucide="layout-dashboard" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">Dashboard</span>
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.browse_books') }}" title="Browse Books" class="admin-nav-link {% if active_page == 'books' %}active{% endif %}">
+              <i data-lucide="book-open" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">Browse Books</span>
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.assistant') }}" title="AI Assistant" class="admin-nav-link {% if active_page == 'assistant' %}active{% endif %}">
+              <i data-lucide="bot" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">AI Assistant</span>
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.borrowing_history') }}" title="My Borrowing History" class="admin-nav-link {% if active_page == 'history' %}active{% endif %}">
+              <i data-lucide="history" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">My Borrowing History</span>
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.my_fines') }}" title="My Fines" class="admin-nav-link {% if active_page == 'fines' %}active{% endif %}">
+              <i data-lucide="receipt" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">My Fines</span>
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.notifications') }}" title="Notifications" class="admin-nav-link {% if active_page == 'notifications' %}active{% endif %}">
+              <i data-lucide="bell" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">Notifications</span>
+              {% if student_unread_count and student_unread_count > 0 %}
+                <span class="badge bg-danger rounded-pill ms-auto">{{ student_unread_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+          <li class="admin-nav-item">
+            <a href="{{ url_for('student.profile') }}" title="My Profile" class="admin-nav-link {% if active_page == 'profile' %}active{% endif %}">
+              <i data-lucide="user-circle" class="admin-nav-icon"></i>
+              <span class="admin-nav-text">My Profile</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="admin-sidebar-footer">
+        <a href="{{ url_for('auth.logout') }}" title="Logout" class="admin-nav-link admin-nav-logout">
+          <i data-lucide="log-out" class="admin-nav-icon"></i>
+          <span class="admin-nav-text">Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- ═══ Main Content Wrapper ═══ -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div class="admin-topbar-left">
+          <button type="button" class="admin-toggle-btn" id="sidebarToggleBtn" aria-label="Toggle navigation sidebar">
+            <i data-lucide="panel-left" style="width:18px;height:18px;"></i>
+          </button>
+          <h1 class="admin-page-title">{% block page_title %}Student Portal{% endblock %}</h1>
+        </div>
+
+        <div class="admin-topbar-right">
+          <div class="position-relative d-none d-md-block">
+            <form class="admin-search-form" id="studentGlobalSearchForm" role="search" method="GET" action="{{ url_for('student.global_search_page') }}">
+              <i data-lucide="search" class="admin-search-icon"></i>
+              <input type="search" name="q" value="{{ request.args.get('q', '') if request.endpoint == 'student.global_search_page' else '' }}" class="admin-search-input" placeholder="Search library & records..." aria-label="Global student search">
+            </form>
+          </div>
+          <a href="{{ url_for('student.global_search_page') }}" class="admin-icon-btn d-md-none" aria-label="Global Search" title="Global Search">
+            <i data-lucide="search"></i>
+          </a>
+          <a href="{{ url_for('student.notifications') }}" class="admin-icon-btn position-relative" aria-label="Notifications">
+            <i data-lucide="bell" style="width:18px;height:18px;"></i>
+            {% if student_unread_count and student_unread_count > 0 %}
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size:0.65rem;">
+                {{ student_unread_count }}
+              </span>
+            {% endif %}
+          </a>
+
+          <div class="dropdown">
+            <button class="admin-profile-btn" type="button" id="studentProfileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="admin-avatar">{{ current_user.full_name[:2]|upper }}</span>
+              <span class="admin-profile-meta">
+                <span class="admin-profile-name">{{ current_user.full_name }}</span>
+                <span class="admin-profile-role">{{ student.display_student_id if student else 'Student Member' }}</span>
+              </span>
+              <i data-lucide="chevron-down" style="width:15px;height:15px;color:var(--color-text-muted);"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end admin-dropdown-menu" aria-labelledby="studentProfileDropdown">
+              <li class="admin-dropdown-header">
+                <div class="fw-semibold small text-dark">{{ current_user.full_name }}</div>
+                <div class="text-muted text-break" style="font-size:0.75rem;">{{ current_user.email }}</div>
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle mt-1" style="font-size:0.65rem;">Student Member</span>
+              </li>
+              <li>
+                <a class="dropdown-item rounded d-flex align-items-center gap-2 small py-2" href="{{ url_for('student.profile') }}">
+                  <i data-lucide="user" style="width:15px;height:15px;"></i>
+                  My Profile
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item rounded d-flex align-items-center gap-2 small py-2" href="{{ url_for('public.index') }}">
+                  <i data-lucide="globe" style="width:15px;height:15px;"></i>
+                  Public Website
+                </a>
+              </li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li>
+                <a class="dropdown-item rounded d-flex align-items-center gap-2 small py-2 text-danger" href="{{ url_for('auth.logout') }}">
+                  <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+                  Logout
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
+
+      <div class="admin-scroll-area" id="adminScrollArea">
+        <div class="admin-alerts-wrap">
+          {% include "components/alerts.html" %}
+        </div>
+
+        <main class="admin-content">
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    });
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

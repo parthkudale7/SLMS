@@ -111,6 +111,19 @@ def main():
         )
         user.set_password(password)
         db.session.add(user)
+        db.session.flush()
+
+        if role == User.ROLE_LIBRARIAN:
+            from app.models.librarian import Librarian
+
+            db.session.add(
+                Librarian(
+                    user_id=user.id,
+                    staff_id=f"LIB-{user.id:04d}",
+                    department="General Library",
+                )
+            )
+
         db.session.commit()
 
         print(f"✔ SUCCESS: {role_label} account '{cleaned_email}' for '{cleaned_name}' created successfully.")

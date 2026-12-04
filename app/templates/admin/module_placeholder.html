@@ -1,0 +1,56 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}{{ module_title }} — {{ app_name }}{% endblock %}
+{% block page_title %}{{ module_title }}{% endblock %}
+
+{% block content %}
+
+<div class="admin-panel">
+  <div class="admin-panel-header">
+    <h2 class="admin-panel-title">
+      <i data-lucide="{{ module_icon }}" style="width:19px;height:19px;color:var(--color-secondary);"></i>
+      {{ module_title }}
+    </h2>
+    <span class="status-pill-upcoming">{{ planned_phase }}</span>
+  </div>
+  <div class="admin-panel-body">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="admin-role-pill mb-2">
+          <i data-lucide="layers" style="width:13px;height:13px;"></i>
+          Foundation Ready
+        </span>
+        <h3 class="h5 fw-bold mb-2" style="color:var(--color-primary);">{{ module_subtitle }}</h3>
+        <p class="text-muted small mb-4">{{ summary_note }}</p>
+
+        <h4 class="h6 fw-semibold mb-2" style="color:var(--color-primary);">Planned Capabilities</h4>
+        <ul class="list-unstyled mb-4">
+          {% for cap in capabilities %}
+            <li class="d-flex align-items-start gap-2 small text-muted mb-2">
+              <i data-lucide="check-circle-2" style="width:16px;height:16px;color:var(--color-secondary);flex-shrink:0;margin-top:2px;"></i>
+              <span>{{ cap }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-primary-custom d-inline-flex align-items-center gap-1">
+          <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+          Back to Admin Dashboard
+        </a>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="chart-empty-state">
+          <span class="chart-empty-icon">
+            <i data-lucide="{{ module_icon }}" style="width:22px;height:22px;"></i>
+          </span>
+          <p class="chart-empty-title">Module Not Yet Implemented</p>
+          <p class="chart-empty-desc">
+            Phase 3.1 establishes the Admin Dashboard shell and navigation. This module will be built in a subsequent phase.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

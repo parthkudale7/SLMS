@@ -1,0 +1,23 @@
+/* ── Phase 8: Librarian Portal Visual Theme ─────────────────────── */
+.librarian-sidebar {
+  background: linear-gradient(180deg, #0b1e38 0%, #102e56 100%);
+}
+
+.librarian-badge {
+  background: rgba(59, 130, 246, 0.22);
+  color: #dbeafe;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+.librarian-desk-banner {
+  background: linear-gradient(135deg, #0f2a4a 0%, #1e40af 100%);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.librarian-desk-banner .librarian-banner-meta {
+  color: rgba(255, 255, 255, 0.85);
+}

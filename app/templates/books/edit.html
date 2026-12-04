@@ -1,0 +1,132 @@
+{% extends base_template %}
+{% block title %}Edit Book — {{ book.title }} — {{ app_name }}{% endblock %}
+{% block page_title %}Edit Book{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="pencil" style="width:13px;height:13px;"></i>
+      Update Catalog Record
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Edit Book: {{ book.title }}</h2>
+    <p class="text-muted small mb-0">ISBN: <code>{{ book.isbn }}</code> &bull; Currently Issued Copies: <strong>{{ issued_count }}</strong></p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="arrow-left" style="width:15px;height:15px;"></i>
+      Back to Details
+    </a>
+  </div>
+</section>
+
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Book Metadata &amp; Inventory</h3>
+  </div>
+  <div class="admin-panel-body">
+    <form method="POST" action="{{ url_for('books.edit_book', book_id=book.id) }}" enctype="multipart/form-data" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="title" class="form-label small fw-semibold">{{ form.title.label.text }} <span class="text-danger">*</span></label>
+              {{ form.title(class="form-control form-control-slms" + (" is-invalid" if form.title.errors else ""), id="title") }}
+              {% for err in form.title.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="isbn" class="form-label small fw-semibold">{{ form.isbn.label.text }} <span class="text-danger">*</span></label>
+              {{ form.isbn(class="form-control form-control-slms" + (" is-invalid" if form.isbn.errors else ""), id="isbn") }}
+              {% for err in form.isbn.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="author" class="form-label small fw-semibold">{{ form.author.label.text }} <span class="text-danger">*</span></label>
+              {{ form.author(class="form-control form-control-slms" + (" is-invalid" if form.author.errors else ""), id="author") }}
+              {% for err in form.author.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="publisher" class="form-label small fw-semibold">{{ form.publisher.label.text }} <span class="text-danger">*</span></label>
+              {{ form.publisher(class="form-control form-control-slms" + (" is-invalid" if form.publisher.errors else ""), id="publisher") }}
+              {% for err in form.publisher.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="category_id" class="form-label small fw-semibold">{{ form.category_id.label.text }} <span class="text-danger">*</span></label>
+              {{ form.category_id(class="form-select form-control-slms" + (" is-invalid" if form.category_id.errors else ""), id="category_id") }}
+              {% for err in form.category_id.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="publication_year" class="form-label small fw-semibold">{{ form.publication_year.label.text }} <span class="text-danger">*</span></label>
+              {{ form.publication_year(class="form-control form-control-slms" + (" is-invalid" if form.publication_year.errors else ""), id="publication_year") }}
+              {% for err in form.publication_year.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="total_copies" class="form-label small fw-semibold">{{ form.total_copies.label.text }} <span class="text-danger">*</span></label>
+              {{ form.total_copies(class="form-control form-control-slms" + (" is-invalid" if form.total_copies.errors else ""), id="total_copies") }}
+              {% for err in form.total_copies.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+              {% if issued_count > 0 %}
+                <div class="form-text text-warning">Minimum allowed: {{ issued_count }} (currently issued).</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="description" class="form-label small fw-semibold">{{ form.description.label.text }}</label>
+              {{ form.description(class="form-control form-control-slms" + (" is-invalid" if form.description.errors else ""), id="description") }}
+              {% for err in form.description.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <div class="border rounded-3 p-3 bg-light">
+            <label for="cover_image" class="form-label small fw-semibold">{{ form.cover_image.label.text }}</label>
+            <div class="book-preview-box mb-3">
+              {% if book.cover_image %}
+                <img id="coverPreviewImg" src="{{ url_for('static', filename=book.cover_image) }}" alt="Current cover">
+                <span id="coverPreviewPlaceholder" class="text-muted small text-center px-2 d-none">No cover selected</span>
+              {% else %}
+                <img id="coverPreviewImg" src="#" alt="Cover preview" class="d-none">
+                <span id="coverPreviewPlaceholder" class="text-muted small text-center px-2">No cover uploaded</span>
+              {% endif %}
+            </div>
+            {{ form.cover_image(class="form-control form-control-sm" + (" is-invalid" if form.cover_image.errors else ""), id="cover_image", accept=".jpg,.jpeg,.png,.webp") }}
+            {% for err in form.cover_image.errors %}<div class="invalid-feedback d-block">{{ err }}</div>{% endfor %}
+            <div id="coverClientError" class="text-danger small mt-1 d-none"></div>
+            <div class="form-text mt-2">Leave blank to keep existing cover. Max 2 MB (JPG, PNG, WEBP).</div>
+
+            {% if book.cover_image %}
+              <div class="form-check mt-3">
+                <input class="form-check-input" type="checkbox" value="1" id="removeCoverCheck" name="remove_cover">
+                <label class="form-check-label small text-danger" for="removeCoverCheck">
+                  Remove existing cover image
+                </label>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex justify-content-end gap-2">
+        <a href="{{ url_for('books.book_detail', book_id=book.id) }}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-primary-custom d-inline-flex align-items-center gap-1">
+          <i data-lucide="save" style="width:16px;height:16px;"></i>
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}

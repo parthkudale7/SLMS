@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Librarian Portal Login — {{ app_name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+
+    <div class="auth-header">
+      <div class="auth-logo">
+        <i data-lucide="bookmark" style="width:26px;height:26px;"></i>
+      </div>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">Librarian Staff Portal</span>
+      <h1>Librarian Sign In</h1>
+      <p>Sign in with your assigned institutional librarian credentials</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('librarian.login') }}" class="auth-form" novalidate>
+      {{ form.hidden_tag() }}
+
+      <div class="form-group mb-3">
+        <label for="{{ form.email.id }}" class="form-label">
+          <i data-lucide="mail" style="width:15px;height:15px;display:inline-block;margin-right:4px;"></i>
+          Staff Email Address
+        </label>
+        {{ form.email(class="form-control form-control-slms" + (" is-invalid" if form.email.errors else "")) }}
+        {% for error in form.email.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group mb-3">
+        <label for="librarianLoginPasswordInput" class="form-label">
+          <i data-lucide="lock" style="width:15px;height:15px;display:inline-block;margin-right:4px;"></i>
+          Password
+        </label>
+        <div class="password-input-group">
+          {{ form.password(class="form-control form-control-slms" + (" is-invalid" if form.password.errors else ""), id="librarianLoginPasswordInput") }}
+          <button type="button" class="password-toggle-btn" id="toggleLibPwdBtn" aria-label="Toggle password visibility">
+            <i data-lucide="eye" id="toggleLibPwdIcon" style="width:18px;height:18px;"></i>
+          </button>
+        </div>
+        {% for error in form.password.errors %}
+          <div class="invalid-feedback d-block">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-check mb-4">
+        {{ form.remember_me(class="form-check-input", id="libRememberMe") }}
+        <label class="form-check-label text-muted small" for="libRememberMe">
+          Keep me signed in on this workstation
+        </label>
+      </div>
+
+      <button type="submit" class="btn-primary-custom w-100 justify-content-center py-2">
+        <i data-lucide="log-in" style="width:18px;height:18px;"></i>
+        Sign In to Librarian Portal
+      </button>
+    </form>
+
+    <div class="auth-footer">
+      <a href="{{ url_for('auth.login') }}" class="small text-decoration-none">Main Sign In</a>
+      <span class="text-muted small mx-1">&bull;</span>
+      <a href="{{ url_for('student.login') }}" class="small text-muted text-decoration-none">Student Portal Sign In</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toggleBtn = document.getElementById("toggleLibPwdBtn");
+    const pwdInput = document.getElementById("librarianLoginPasswordInput");
+    const pwdIcon = document.getElementById("toggleLibPwdIcon");
+    if (toggleBtn && pwdInput) {
+      toggleBtn.addEventListener("click", () => {
+        const isPwd = pwdInput.getAttribute("type") === "password";
+        pwdInput.setAttribute("type", isPwd ? "text" : "password");
+        pwdIcon.setAttribute("data-lucide", isPwd ? "eye-off" : "eye");
+        if (typeof lucide !== "undefined") lucide.createIcons();
+      });
+    }
+  });
+</script>
+{% endblock %}

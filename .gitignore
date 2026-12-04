@@ -37,11 +37,13 @@ venv.bak/
 .env
 .env.local
 
-# Databases (SQLite local files)
+# Databases & runtime storage (SQLite local files, logs, backups)
 *.db
 *.sqlite
 *.sqlite3
 instance/
+logs/
+backups/
 
 # IDE / Editor artifacts
 .vscode/
@@ -54,3 +56,7 @@ instance/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Uploaded book covers
+app/static/uploads/books/*
+!app/static/uploads/books/.gitkeep

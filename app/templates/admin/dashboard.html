@@ -1,176 +1,820 @@
-{% extends "base.html" %}
+{% extends "admin/base_admin.html" %}
 {% block title %}Admin Dashboard — {{ app_name }}{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
 
 {% block content %}
-<div class="dashboard-wrapper">
-  <div class="container">
 
-    <!-- Admin Hero Banner -->
-    <div class="dashboard-hero">
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="profile-badge badge-role-admin">
-              <i data-lucide="shield" style="width:14px;height:14px;"></i>
-              System Administrator
+<div id="adminDashboardRoot">
+
+  <!-- ═══ Welcome Banner ═══ -->
+  <section class="admin-welcome-banner">
+    <div>
+      <span class="admin-role-pill">
+        <i data-lucide="shield" style="width:13px;height:13px;"></i>
+        System Administrator
+      </span>
+      <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
+      <div class="d-flex flex-wrap align-items-center gap-2 text-muted small">
+        <span>{{ user.email }} &bull; Account ID: #{{ user.id }} &bull; Live database overview</span>
+        <span class="dashboard-sync-status d-none" id="dashboardLoadingIndicator">
+          <span class="dashboard-spinner" aria-hidden="true"></span>
+          Syncing...
+        </span>
+        <span class="dashboard-sync-status" id="dashboardSyncTimestamp"></span>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button type="button" id="refreshDashboardBtn" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
+        <i data-lucide="refresh-cw" style="width:14px;height:14px;"></i>
+        Refresh
+      </button>
+      <button type="button" id="openCustomizerBtn" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#customizeDashboardModal">
+        <i data-lucide="sliders-horizontal" style="width:14px;height:14px;"></i>
+        Customize
+      </button>
+      <a href="{{ url_for('admin.manage_staff') }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+        <i data-lucide="users" style="width:15px;height:15px;"></i>
+        Manage Staff
+      </a>
+      <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1">
+        <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+        Logout
+      </a>
+    </div>
+  </section>
+
+  <!-- API Error Alert (Hidden unless fetch fails) -->
+  <div id="dashboardErrorBanner" class="alert alert-warning d-none d-flex align-items-center gap-2 small mb-4" role="alert">
+    <i data-lucide="alert-triangle" style="width:18px;height:18px;flex-shrink:0;"></i>
+    <span id="dashboardErrorText">Unable to refresh live dashboard data.</span>
+  </div>
+
+  <!-- Customizable Widget Stack -->
+  <div id="dashboardWidgetsStack" class="d-flex flex-column gap-4">
+
+  <!-- ═══ Dashboard Overview: 4 Main Statistics Cards + Extended System KPIs ═══ -->
+  <section data-widget-id="overview" aria-label="Overview Statistics">
+    <div class="row g-3 g-lg-4">
+
+      <!-- 1. Total Books -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-metric-card">
+          <div class="stat-metric-header">
+            <span class="stat-metric-label">Total Books</span>
+            <span class="stat-metric-icon stat-icon-blue">
+              <i data-lucide="book-copy" style="width:20px;height:20px;"></i>
             </span>
-            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
           </div>
-          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
-          <p class="text-muted small mb-0">
-            <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
-            {{ user.email }} &bull; Account ID: #{{ user.id }}
-          </p>
+          <div id="cardTotalBooksBody">
+            {% if stats.total_books is not none %}
+              <div class="stat-metric-value">{{ stats.total_books }}</div>
+              <div class="stat-metric-footer">
+                {{ stats.total_books }} unique title(s){% if stats.book_copies is not none %} &middot; {{ stats.book_copies }} physical copies{% endif %}
+              </div>
+            {% else %}
+              <div class="stat-metric-unavailable">
+                <i data-lucide="clock" style="width:14px;height:14px;"></i>
+                Not available yet
+              </div>
+              <div class="stat-metric-footer">Book inventory table not added yet</div>
+            {% endif %}
+          </div>
         </div>
-        <div class="d-flex gap-2">
-          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
-            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
-            Sign Out
-          </a>
+      </div>
+
+      <!-- 2. Total Students -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-metric-card">
+          <div class="stat-metric-header">
+            <span class="stat-metric-label">Total Students</span>
+            <span class="stat-metric-icon stat-icon-navy">
+              <i data-lucide="graduation-cap" style="width:20px;height:20px;"></i>
+            </span>
+          </div>
+          <div class="stat-metric-value" id="cardTotalStudentsValue">{{ stats.total_students }}</div>
+          <div class="stat-metric-footer" id="cardTotalStudentsFooter">
+            {{ stats.active_students }} active student account(s) in database &middot; {{ stats.inactive_students }} inactive
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Books Currently Issued -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-metric-card">
+          <div class="stat-metric-header">
+            <span class="stat-metric-label">Books Currently Issued</span>
+            <span class="stat-metric-icon stat-icon-warning">
+              <i data-lucide="arrow-left-right" style="width:20px;height:20px;"></i>
+            </span>
+          </div>
+          <div id="cardBooksIssuedBody">
+            {% if stats.books_issued is not none %}
+              <div class="stat-metric-value">{{ stats.books_issued }}</div>
+              <div class="stat-metric-footer">
+                Total Issued: {{ stats.total_books_issued }} &middot; Today's Returns: {{ stats.todays_returns }}
+              </div>
+            {% else %}
+              <div class="stat-metric-unavailable">
+                <i data-lucide="clock" style="width:14px;height:14px;"></i>
+                Not available yet
+              </div>
+              <div class="stat-metric-footer">Issue &amp; return module not added yet</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Overdue Books -->
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-metric-card">
+          <div class="stat-metric-header">
+            <span class="stat-metric-label">Overdue Books</span>
+            <span class="stat-metric-icon stat-icon-danger">
+              <i data-lucide="alert-triangle" style="width:20px;height:20px;"></i>
+            </span>
+          </div>
+          <div id="cardOverdueBooksBody">
+            {% if stats.overdue_books is not none %}
+              <div class="stat-metric-value">{{ stats.overdue_books }}</div>
+              <div class="stat-metric-footer">Items past return due date</div>
+            {% else %}
+              <div class="stat-metric-unavailable">
+                <i data-lucide="clock" style="width:14px;height:14px;"></i>
+                Not available yet
+              </div>
+              <div class="stat-metric-footer">Circulation tracking not added yet</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Phase 10: Extended System-Wide Database KPIs -->
+    <div class="row g-3 mt-1">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Librarians</div>
+          <div class="fs-5 fw-bold text-dark" id="kpiTotalLibrarians">{{ intel.overview.total_librarians }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">{{ intel.overview.active_librarians }} active</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Physical Copies</div>
+          <div class="fs-5 fw-bold text-dark" id="kpiTotalCopies">{{ intel.overview.total_physical_copies }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">Catalog total</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Available Copies</div>
+          <div class="fs-5 fw-bold text-success" id="kpiAvailableCopies">{{ intel.overview.available_copies }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">Ready on shelf</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Outstanding Fines</div>
+          <div class="fs-5 fw-bold {% if intel.overview.outstanding_fines != '0.00' %}text-danger{% else %}text-dark{% endif %}" id="kpiOutstandingFines">{{ intel.overview.outstanding_fines }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">Collected: {{ intel.overview.total_fines_collected }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Total Categories</div>
+          <div class="fs-5 fw-bold text-dark" id="kpiTotalCategories">{{ intel.overview.total_categories }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">Subject groups</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="stat-metric-card h-100 py-2 px-3">
+          <div class="small text-muted fw-semibold">Recent Activity</div>
+          <div class="fs-5 fw-bold text-primary" id="kpiRecentActivity24h">{{ intel.overview.recent_activity_24h }}</div>
+          <div class="text-muted" style="font-size:0.74rem;">Last 24h ({{ intel.overview.total_activity_logs }} total)</div>
         </div>
       </div>
     </div>
+  </section>
 
-    <!-- Overview Cards -->
-    <div class="row g-4 mb-4">
-      <div class="col-lg-3 col-md-6">
-        <div class="card-custom">
-          <div class="card-icon" style="background:rgba(15,43,91,0.08);color:var(--color-primary);">
-            <i data-lucide="users"></i>
-          </div>
-          <h5 class="card-title h6 mb-1">Total Members</h5>
-          <p class="card-text small mb-0 text-muted">User accounts directory</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-6">
-        <div class="card-custom">
-          <div class="card-icon" style="background:rgba(74,144,217,0.1);color:var(--color-secondary);">
-            <i data-lucide="book-copy"></i>
-          </div>
-          <h5 class="card-title h6 mb-1">Book Catalog</h5>
-          <p class="card-text small mb-0 text-muted">Titles &amp; accessions</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-6">
-        <div class="card-custom">
-          <div class="card-icon" style="background:rgba(34,197,94,0.1);color:var(--color-success);">
-            <i data-lucide="arrow-left-right"></i>
-          </div>
-          <h5 class="card-title h6 mb-1">Circulation</h5>
-          <p class="card-text small mb-0 text-muted">Issues and returns</p>
-        </div>
-      </div>
-      <div class="col-lg-3 col-md-6">
-        <div class="card-custom">
-          <div class="card-icon" style="background:rgba(245,158,11,0.1);color:var(--color-warning);">
-            <i data-lucide="activity"></i>
-          </div>
-          <h5 class="card-title h6 mb-1">System Health</h5>
-          <p class="card-text small mb-0 text-muted">Database &amp; audit status</p>
-        </div>
-      </div>
-    </div>
+  <!-- ═══ Analytics Section (Core + Phase 10 Date-Filtered Suite) ═══ -->
+  <section data-widget-id="analytics" aria-label="Library Analytics">
+    <div class="row g-3 g-lg-4">
 
-    <!-- Management Placeholders (Phase 3+) -->
-    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">Administrative Management</h4>
-    <div class="row g-4">
-
-      <!-- Manage Staff Card (Active Architecture for Phase 3+) -->
-      <div class="col-md-6 col-lg-4">
-        <div class="card-custom h-100 d-flex flex-column justify-content-between" style="border:1.5px solid var(--color-border);">
-          <div>
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="badge bg-primary-subtle text-primary border border-primary-subtle small">Phase 3 Interface Ready</span>
-              <span class="badge bg-light text-muted border">ADMIN ONLY</span>
+      <!-- Monthly Book Issuing Trends -->
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="admin-panel">
+          <div class="admin-panel-header">
+            <h3 class="admin-panel-title">
+              <i data-lucide="trending-up" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+              Monthly Book Issuing Trends
+            </h3>
+            <div class="d-flex align-items-center gap-2">
+              <div class="btn-group trend-range-group" role="group" aria-label="Trend Range">
+                <button type="button" class="btn btn-primary" data-trend-months="6">6M</button>
+                <button type="button" class="btn btn-outline-secondary" data-trend-months="12">12M</button>
+              </div>
+              <span class="status-pill-upcoming" id="issuingTrendsBadge">Awaiting Data</span>
             </div>
-            <h5 class="h6 fw-semibold text-dark mb-2">
-              <i data-lucide="user-check" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-              Manage Staff &amp; Librarians
-            </h5>
-            <p class="small text-muted mb-3">
-              Review registered librarians and manage institutional staff accounts. In Phase 3, this section unlocks web-based staff onboarding.
-            </p>
           </div>
-          <div>
-            <a href="{{ url_for('admin.manage_staff') }}" class="btn btn-sm btn-outline-primary w-100 d-inline-flex align-items-center justify-content-center gap-1">
-              <i data-lucide="users" style="width:14px;height:14px;"></i>
-              Open Staff Management
-            </a>
+          <div class="admin-panel-body">
+            <div class="chart-empty-state" id="issuingTrendsEmpty">
+              <span class="chart-empty-icon">
+                <i data-lucide="line-chart" style="width:22px;height:22px;"></i>
+              </span>
+              <p class="chart-empty-title">No Issuing Data Available</p>
+              <p class="chart-empty-desc">
+                Monthly borrowing trends will display from the database once the Issue &amp; Return module is implemented.
+              </p>
+            </div>
+            <div class="chart-canvas-wrap d-none" id="issuingTrendsCanvasWrap">
+              <canvas id="issuingTrendsChart" aria-label="Monthly Book Issuing Trends Chart"></canvas>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="book-open" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Inventory Oversight
-          </h5>
-          <p class="small text-muted mb-0">
-            System-wide book master records, categories, shelf classifications, and stock auditing tools.
-          </p>
+      <!-- Book Category Distribution -->
+      <div class="col-12 col-md-6 col-xl-4">
+        <div class="admin-panel">
+          <div class="admin-panel-header">
+            <h3 class="admin-panel-title">
+              <i data-lucide="pie-chart" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+              Book Category Distribution
+            </h3>
+            <span class="status-pill-upcoming" id="categoryDistBadge">Awaiting Data</span>
+          </div>
+          <div class="admin-panel-body">
+            <div class="chart-empty-state" id="categoryDistEmpty">
+              <span class="chart-empty-icon">
+                <i data-lucide="folder-kanban" style="width:22px;height:22px;"></i>
+              </span>
+              <p class="chart-empty-title">No Category Data Available</p>
+              <p class="chart-empty-desc">
+                Subject distribution will populate from real catalog records once Books &amp; Categories are implemented.
+              </p>
+            </div>
+            <div class="chart-canvas-wrap d-none" id="categoryDistCanvasWrap">
+              <canvas id="categoryDistChart" aria-label="Book Category Distribution Chart"></canvas>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="sliders" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Circulation &amp; Fine Rules
-          </h5>
-          <p class="small text-muted mb-0">
-            Configure borrowing periods, maximum book limits per student, fine rates, and grace duration settings.
-          </p>
-        </div>
-      </div>
+      <!-- Library Usage Overview -->
+      <div class="col-12 col-xl-4">
+        <div class="admin-panel">
+          <div class="admin-panel-header">
+            <h3 class="admin-panel-title">
+              <i data-lucide="activity" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+              Library Usage Overview
+            </h3>
+            <span class="status-pill-ready">Database Linked</span>
+          </div>
+          <div class="admin-panel-body d-flex flex-column justify-content-between">
+            <div class="chart-empty-state chart-empty-state-compact" id="usageCirculationEmpty">
+              <span class="chart-empty-icon chart-empty-icon-sm">
+                <i data-lucide="bar-chart-2" style="width:18px;height:18px;"></i>
+              </span>
+              <p class="chart-empty-title mb-1">Borrowing Usage Not Available Yet</p>
+              <p class="chart-empty-desc">Circulation usage requires the Issue &amp; Return tables.</p>
+            </div>
 
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="graduation-cap" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Student Account Directory
-          </h5>
-          <p class="small text-muted mb-0">
-            Search student members, review borrowing history, clear dues, and verify student registrations.
-          </p>
-        </div>
-      </div>
+            <div class="chart-canvas-wrap-sm d-none" id="usageCirculationCanvasWrap">
+              <canvas id="usageCirculationChart" aria-label="Circulation Transactions Overview Chart"></canvas>
+            </div>
 
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 6 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="sparkles" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            AI Recommendation Engine
-          </h5>
-          <p class="small text-muted mb-0">
-            Machine learning model configuration for student reading recommendations and catalog intelligence.
-          </p>
-        </div>
-      </div>
+            <div class="usage-db-summary">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="small fw-semibold text-primary">Registered Accounts (Live DB)</span>
+                <span class="small text-muted" id="usageTotalUsersCount">{{ stats.total_users }} total</span>
+              </div>
 
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 7 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="bar-chart-2" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            System Analytics &amp; Reports
-          </h5>
-          <p class="small text-muted mb-0">
-            Generate institutional reports on library utilization, most borrowed genres, and collection trends.
-          </p>
+              {% set total_u = stats.total_users if stats.total_users > 0 else 1 %}
+              <div class="usage-bar-row">
+                <div class="usage-bar-meta">
+                  <span>Students</span>
+                  <strong id="usageStudentsCount">{{ stats.total_students }}</strong>
+                </div>
+                <div class="usage-bar-track">
+                  <div class="usage-bar-fill usage-fill-accent" id="usageStudentsBar" style="width:{{ ((stats.total_students / total_u) * 100)|round(1) }}%;"></div>
+                </div>
+              </div>
+
+              <div class="usage-bar-row">
+                <div class="usage-bar-meta">
+                  <span>Librarians</span>
+                  <strong id="usageLibrariansCount">{{ stats.total_librarians }}</strong>
+                </div>
+                <div class="usage-bar-track">
+                  <div class="usage-bar-fill usage-fill-secondary" id="usageLibrariansBar" style="width:{{ ((stats.total_librarians / total_u) * 100)|round(1) }}%;"></div>
+                </div>
+              </div>
+
+              <div class="usage-bar-row">
+                <div class="usage-bar-meta">
+                  <span>Administrators</span>
+                  <strong id="usageAdminsCount">{{ stats.total_admins }}</strong>
+                </div>
+                <div class="usage-bar-track">
+                  <div class="usage-bar-fill usage-fill-primary" id="usageAdminsBar" style="width:{{ ((stats.total_admins / total_u) * 100)|round(1) }}%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
     </div>
 
+    <!-- Phase 10: Advanced Analytics & Date Range Filter -->
+    <div class="admin-panel mt-4" id="advancedAnalyticsPanel">
+      <div class="admin-panel-header flex-wrap gap-2">
+        <div>
+          <h3 class="admin-panel-title">
+            <i data-lucide="bar-chart-3" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+            System-Wide Analytics &amp; Trends
+          </h3>
+          <span class="small text-muted" id="advDateRangeDisplay">{{ intel.date_filter.label }}: {{ intel.date_filter.display_range }}</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="btn-group btn-group-sm" role="group" aria-label="Analytics Date Range">
+            <button type="button" class="btn btn-outline-secondary" data-intel-preset="7d">7 Days</button>
+            <button type="button" class="btn btn-outline-secondary" data-intel-preset="30d">30 Days</button>
+            <button type="button" class="btn btn-primary" data-intel-preset="6m">6 Months</button>
+            <button type="button" class="btn btn-outline-secondary" data-intel-preset="year">This Year</button>
+            <button type="button" class="btn btn-outline-secondary" data-intel-preset="custom">Custom</button>
+          </div>
+          <div id="advCustomDateWrap" class="d-none d-flex align-items-center gap-1">
+            <input type="date" id="advDateFromInput" class="form-control form-control-sm" value="{{ intel.date_filter.date_from }}" aria-label="Start Date">
+            <input type="date" id="advDateToInput" class="form-control form-control-sm" value="{{ intel.date_filter.date_to }}" aria-label="End Date">
+            <button type="button" id="applyAdvCustomDateBtn" class="btn btn-sm btn-primary">Apply</button>
+          </div>
+        </div>
+      </div>
+      <div class="admin-panel-body">
+        <div id="advDateErrorAlert" class="alert alert-warning small py-2 d-none" role="alert"></div>
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Issue &amp; Return Trends</h4>
+              <div style="height:220px;"><canvas id="advIssueReturnChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Most Borrowed Books</h4>
+              <div style="height:220px;"><canvas id="advTopBooksChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Most Active Students</h4>
+              <div style="height:210px;"><canvas id="advTopStudentsChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Most Active Categories</h4>
+              <div style="height:210px;"><canvas id="advTopCategoriesChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Book Inventory Distribution</h4>
+              <div style="height:210px;"><canvas id="advInventoryDistChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Overdue Trends</h4>
+              <div style="height:200px;"><canvas id="advOverdueTrendChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Fine Collection Trends</h4>
+              <div style="height:200px;"><canvas id="advFineTrendChart"></canvas></div>
+            </div>
+          </div>
+          <div class="col-12 col-lg-4">
+            <div class="border rounded-3 p-3 bg-white h-100">
+              <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Student Registration Trends</h4>
+              <div style="height:200px;"><canvas id="advRegistrationTrendChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Phase 10: Library Performance Insights ═══ -->
+  <section data-widget-id="insights" aria-label="Library Performance Insights">
+    <div class="admin-panel" id="libraryInsightsPanel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="lightbulb" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Library Performance Insights
+        </h3>
+        <span class="small text-muted">Calculated Observations vs. Heuristic Projections</span>
+      </div>
+      <div class="admin-panel-body">
+        <div class="row g-3">
+          {% for ins in intel.insights %}
+            <div class="col-12 col-md-6 col-xl-4">
+              <div class="border rounded-3 p-3 bg-light h-100">
+                <span class="badge bg-{{ ins.badge_class }}-subtle text-{{ ins.badge_class }}{% if ins.badge_class == 'warning' %} text-dark{% endif %} border mb-2">{{ ins.kind }}</span>
+                <h4 class="h6 fw-bold text-dark mb-1">{{ ins.title }}</h4>
+                <p class="small text-muted mb-0">{{ ins.detail }}</p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Phase 10: System Health Monitoring ═══ -->
+  <section data-widget-id="health" aria-label="System Health Monitoring">
+    <div class="admin-panel" id="systemHealthPanel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="heart-pulse" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          System Health Monitoring
+        </h3>
+        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ intel.health.application_status }}</span>
+      </div>
+      <div class="admin-panel-body">
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 bg-light">
+              <div class="small text-muted">Database Status</div>
+              <div class="fw-bold text-success small">{{ intel.health.database_status }} ({{ intel.health.database_engine }})</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 bg-light">
+              <div class="small text-muted">Backend Availability</div>
+              <div class="fw-bold text-dark small">{{ intel.health.backend_status }} &bull; <span id="healthDbLatency">{{ intel.health.db_latency_ms }} ms</span></div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 bg-light">
+              <div class="small text-muted">Schema Tables</div>
+              <div class="fw-bold text-dark small">{{ intel.health.schema_tables_count }} active tables</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 bg-light">
+              <div class="small text-muted">Last DB Check</div>
+              <div class="fw-bold text-dark small" id="healthLastChecked">{{ intel.health.last_checked_utc }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="small fw-semibold text-dark mb-2">Recent Failed / Security Audit Events ({{ intel.health.recent_errors_count }})</div>
+          {% if intel.health.recent_errors %}
+            <div class="d-flex flex-column gap-1">
+              {% for err in intel.health.recent_errors %}
+                <div class="border rounded-2 px-3 py-2 bg-white d-flex flex-column flex-sm-row justify-content-between small">
+                  <span>
+                    <span class="badge bg-danger-subtle text-danger border me-1">{{ err.action }}</span>
+                    <span class="text-dark">{{ err.detail }}</span>
+                  </span>
+                  <span class="text-muted text-nowrap">{{ err.recorded_at }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="small text-muted mb-0">No failed system or authentication events logged recently.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Recent Activity & Audit Overview ═══ -->
+  <section data-widget-id="activity" aria-label="Activity and Quick Actions">
+    <div class="row g-3 g-lg-4">
+
+      <!-- Recent Activity Table (Real DB Records) -->
+      <div class="col-12 col-xl-7">
+        <div class="admin-panel">
+          <div class="admin-panel-header">
+            <h3 class="admin-panel-title">
+              <i data-lucide="clock" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+              Recent Activity
+            </h3>
+            <div class="d-flex align-items-center gap-2">
+              <span class="status-pill-ready">Live Records</span>
+              <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.74rem;">
+                Audit Logs
+              </a>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table admin-table mb-0">
+              <thead>
+                <tr>
+                  <th>Activity</th>
+                  <th>Account</th>
+                  <th>Details</th>
+                  <th>Recorded</th>
+                </tr>
+              </thead>
+              <tbody id="recentActivityBody">
+                {% for item in recent_activities %}
+                  <tr>
+                    <td>
+                      {% if item.role == 'STUDENT' %}
+                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ item.action }}</span>
+                      {% elif item.role == 'LIBRARIAN' %}
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ item.action }}</span>
+                      {% else %}
+                        <span class="badge bg-dark-subtle text-dark border border-dark-subtle">{{ item.action }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-dark">{{ item.name }}</div>
+                      <div class="text-muted small">{{ item.email }}</div>
+                    </td>
+                    <td class="text-muted small">{{ item.detail }}</td>
+                    <td class="text-muted small text-nowrap">
+                      {{ item.timestamp_display }}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center py-4 text-muted small">
+                      No user or registration records found in the database yet.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Paginated Audit Log Feed + Quick Actions Link -->
+      <div class="col-12 col-xl-5">
+        <div class="admin-panel h-100">
+          <div class="admin-panel-header">
+            <h3 class="admin-panel-title">
+              <i data-lucide="scroll-text" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+              Audit Log Stream
+            </h3>
+            <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-sm btn-primary py-0 px-2" style="font-size:0.74rem;">Full Activity Log</a>
+          </div>
+          <div class="table-responsive">
+            <table class="table admin-table mb-0 small">
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Actor</th>
+                  <th>Summary</th>
+                  <th>Recorded</th>
+                </tr>
+              </thead>
+              <tbody id="advAuditFeedBody">
+                {% for item in intel.audit_feed['items'] %}
+                  <tr>
+                    <td>
+                      <span class="badge {% if item.status == 'FAILED' %}bg-danger-subtle text-danger{% else %}bg-primary-subtle text-primary{% endif %} border">
+                        {{ item.action_label }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="fw-semibold text-dark">{{ item.actor_name }}</div>
+                      <div class="text-muted" style="font-size:0.74rem;">{{ item.role }}</div>
+                    </td>
+                    <td class="text-muted">{{ item.description }}</td>
+                    <td class="text-muted text-nowrap">
+                      <a href="{{ url_for('admin.view_activity_log', log_id=item.id) }}" class="text-decoration-none">{{ item.timestamp }}</a>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="4" class="text-center py-4 text-muted">No audit log records yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="p-2 px-3 border-top d-flex justify-content-between align-items-center small">
+            <span class="text-muted" id="advAuditPageInfo">Page {{ intel.audit_feed.page }} of {{ [1, intel.audit_feed.pages]|max }} ({{ intel.audit_feed.total }} entries)</span>
+            <div class="btn-group btn-group-sm">
+              <button type="button" id="advAuditPrevBtn" class="btn btn-outline-secondary" {% if not intel.audit_feed.has_prev %}disabled{% endif %}>Prev</button>
+              <button type="button" id="advAuditNextBtn" class="btn btn-outline-secondary" {% if not intel.audit_feed.has_next %}disabled{% endif %}>Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Quick Actions Widget -->
+  <section data-widget-id="quick_actions" aria-label="Quick Actions">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="zap" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Quick Actions
+        </h3>
+        <span class="small text-muted">Module Shortcuts</span>
+      </div>
+      <div class="admin-panel-body">
+        <div class="row g-3">
+
+              <!-- Add Student -->
+              <div class="col-12 col-sm-6 col-lg-3 col-xl-6">
+                <div class="quick-action-card">
+                  <div>
+                    <div class="quick-action-top mb-2">
+                      <span class="stat-metric-icon stat-icon-navy" style="width:36px;height:36px;">
+                        <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
+                      </span>
+                      <span class="status-pill-ready">Ready</span>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1" style="color:var(--color-primary);">Add Student</h4>
+                    <p class="small text-muted mb-0">Register a new student account directly from admin panel.</p>
+                  </div>
+                  <a href="{{ url_for('admin.add_student') }}" class="btn btn-sm btn-primary-custom w-100 justify-content-center">
+                    Add New Student
+                  </a>
+                </div>
+              </div>
+
+              <!-- Add Librarian -->
+              <div class="col-12 col-sm-6 col-lg-3 col-xl-6">
+                <div class="quick-action-card">
+                  <div>
+                    <div class="quick-action-top mb-2">
+                      <span class="stat-metric-icon stat-icon-blue" style="width:36px;height:36px;">
+                        <i data-lucide="user-check" style="width:18px;height:18px;"></i>
+                      </span>
+                      <span class="status-pill-ready">Ready</span>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1" style="color:var(--color-primary);">Add Librarian</h4>
+                    <p class="small text-muted mb-0">Provision a new librarian staff account directly from admin panel.</p>
+                  </div>
+                  <a href="{{ url_for('admin.add_librarian') }}" class="btn btn-sm btn-outline-primary w-100">
+                    Add New Librarian
+                  </a>
+                </div>
+              </div>
+
+              <!-- Manage Books -->
+              <div class="col-12 col-sm-6 col-lg-3 col-xl-6">
+                <div class="quick-action-card">
+                  <div>
+                    <div class="quick-action-top mb-2">
+                      <span class="stat-metric-icon stat-icon-success" style="width:36px;height:36px;">
+                        <i data-lucide="book-open" style="width:18px;height:18px;"></i>
+                      </span>
+                      <span class="status-pill-active">Active</span>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1" style="color:var(--color-primary);">Manage Books</h4>
+                    <p class="small text-muted mb-0">Catalog titles, ISBN records, cover images &amp; copies.</p>
+                  </div>
+                  <a href="{{ url_for('admin.manage_books') }}" class="btn btn-sm btn-primary w-100">
+                    Manage Books
+                  </a>
+                </div>
+              </div>
+
+              <!-- View Reports -->
+              <div class="col-12 col-sm-6 col-lg-3 col-xl-6">
+                <div class="quick-action-card">
+                  <div>
+                    <div class="quick-action-top mb-2">
+                      <span class="stat-metric-icon stat-icon-blue" style="width:36px;height:36px;">
+                        <i data-lucide="file-bar-chart" style="width:18px;height:18px;"></i>
+                      </span>
+                      <span class="status-pill-active">Active</span>
+                    </div>
+                    <h4 class="h6 fw-bold mb-1" style="color:var(--color-primary);">View Reports</h4>
+                    <p class="small text-muted mb-0">Live analytics, charts, date filters &amp; PDF/Excel exports.</p>
+                  </div>
+                  <a href="{{ url_for('admin.reports') }}" class="btn btn-sm btn-primary w-100">
+                    Open Reports
+                  </a>
+                </div>
+              </div>
+
+            </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Recent Borrowing Activity (Live Circulation) ═══ -->
+  <section data-widget-id="borrowing" aria-label="Recent Borrowing Activity">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="arrow-left-right" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Recent Borrowing Activity
+        </h3>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-sm btn-primary py-0 px-2" style="font-size:0.74rem;">Issue Book</a>
+          <a href="{{ url_for('circulation.return_book') }}" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size:0.74rem;">Return Book</a>
+          <a href="{{ url_for('admin.issue_return') }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.74rem;">All Records</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table admin-table mb-0">
+          <thead>
+            <tr>
+              <th>Transaction</th>
+              <th>Student</th>
+              <th>Book</th>
+              <th>Issue / Due Date</th>
+              <th>Status</th>
+              <th>Fine</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tx in recent_borrowing %}
+              <tr>
+                <td class="fw-semibold">
+                  <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="text-decoration-none">{{ tx.transaction_code }}</a>
+                </td>
+                <td>
+                  <div class="fw-medium">{{ tx.student_name }}</div>
+                  <div class="text-muted small">{{ tx.student_code }}</div>
+                </td>
+                <td class="small fw-medium">{{ tx.book_title }}</td>
+                <td class="small text-muted text-nowrap">
+                  {{ tx.issue_date }} &rarr; {{ tx.due_date }}
+                  {% if tx.return_date %}<br><span class="text-success">Returned: {{ tx.return_date }}</span>{% endif %}
+                </td>
+                <td>
+                  {% if tx.status == 'RETURNED' %}
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                  {% elif tx.status == 'OVERDUE' %}
+                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue</span>
+                  {% else %}
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                  {% endif %}
+                </td>
+                <td class="small fw-semibold">{{ tx.fine }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted small">
+                  No borrowing transactions recorded yet.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  </div> <!-- /#dashboardWidgetsStack -->
+
+</div>
+
+<!-- Customize Dashboard Modal -->
+<div class="modal fade" id="customizeDashboardModal" tabindex="-1" aria-labelledby="customizeDashboardLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="customizeDashboardLabel">Customize Admin Dashboard</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="adminIntelCsrfToken" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label for="customDefaultPresetSelect" class="form-label small fw-semibold text-dark">Default Analytics Date Range</label>
+          <select id="customDefaultPresetSelect" class="form-select form-select-sm">
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="6m">Last 6 Months</option>
+            <option value="year">This Year</option>
+          </select>
+        </div>
+        <div class="small fw-semibold text-dark mb-2">Widget Order &amp; Visibility</div>
+        <div id="customizerWidgetList" class="d-flex flex-column gap-2"></div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <button type="button" id="resetDashboardPrefsBtn" class="btn btn-sm btn-outline-secondary">Reset Defaults</button>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="saveDashboardPrefsBtn" class="btn btn-sm btn-primary">Save Preferences</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
+
+<script id="adminIntelBootstrap" type="application/json">{{ intel | tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js for Dynamic Dashboard Visualizations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin_dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin_intelligence.js') }}"></script>
 {% endblock %}

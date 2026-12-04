@@ -14,9 +14,13 @@ class Config:
 
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-in-production")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
 
-    # Application metadata
+    # Application & Operations metadata
     APP_NAME = os.environ.get("APP_NAME", "Smart Library Management System")
+    LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+    LOG_DIR = os.environ.get("LOG_DIR", "logs")
+    ENABLE_PROXY_FIX = os.environ.get("ENABLE_PROXY_FIX", "0").strip().lower() in ("1", "true", "yes")
 
     # Session & Cookie security
     SESSION_COOKIE_HTTPONLY = True
@@ -24,6 +28,11 @@ class Config:
     REMEMBER_COOKIE_HTTPONLY = True
     REMEMBER_COOKIE_DURATION = 60 * 60 * 24 * 14  # 14 days
     WTF_CSRF_ENABLED = True
+
+    # Upload settings (16 MB max HTTP request cap; 2 MB per cover image enforced separately)
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024
+    MAX_BOOK_COVER_BYTES = 2 * 1024 * 1024
+    ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 
 
 def get_database_uri(env_name: str = "development") -> str:
@@ -74,8 +83,8 @@ class ProductionConfig(Config):
 
     DEBUG = False
     SQLALCHEMY_DATABASE_URI = get_database_uri("production")
-    SESSION_COOKIE_SECURE = True
-    REMEMBER_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "true").strip().lower() in ("1", "true", "yes")
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
 
 
 config = {
@@ -84,3 +93,13 @@ config = {
     "production": ProductionConfig,
     "default": DevelopmentConfig,
 }
+
+
+def resolve_config_name(requested: str | None = None) -> str:
+    """Resolve configuration profile from explicit argument or FLASK_CONFIG / FLASK_ENV."""
+    if requested and requested != "default" and requested in config:
+        return requested
+    env_choice = (os.environ.get("FLASK_CONFIG") or os.environ.get("FLASK_ENV") or "").strip().lower()
+    if env_choice in config and env_choice != "default":
+        return env_choice
+    return requested if (requested in config) else "default"

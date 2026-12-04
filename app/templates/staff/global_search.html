@@ -1,0 +1,252 @@
+{% extends base_template %}
+
+{% block title %}Global Search{% if query %} — {{ query }}{% endif %} | SLMS{% endblock %}
+{% block topbar_title %}Global Library Search{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h4 fw-bold text-navy mb-1">
+        <i data-lucide="search" class="me-1" style="width:20px;height:20px;"></i>
+        Global Search
+      </h1>
+      <p class="text-muted small mb-0">
+        {% if current_user.is_admin %}
+          Search across books, categories, registered students, librarians, borrowing transactions, audit logs, and reports.
+        {% else %}
+          Search across books, categories, registered students, borrowing transactions, and operational reports.
+        {% endif %}
+      </p>
+    </div>
+    {% if query %}
+    <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+      {{ results.total_hits }} total match{{ '' if results.total_hits == 1 else 'es' }} for "{{ query }}"
+    </span>
+    {% endif %}
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" action="{{ url_for(search_endpoint) }}" class="row g-2 align-items-center">
+        <div class="col-12 col-md-9">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i data-lucide="search" style="width:16px;height:16px;"></i>
+            </span>
+            <input type="search" name="q" value="{{ query }}" class="form-control border-start-0"
+                   placeholder="Search by book title, ISBN, student name/ID, transaction code, log, or report..."
+                   aria-label="Global search query" autofocus>
+          </div>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-grow-1">Search All</button>
+          {% if query %}
+          <a href="{{ url_for(search_endpoint) }}" class="btn btn-outline-secondary">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if not query %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+      <i data-lucide="compass" class="text-muted mb-2" style="width:40px;height:40px;"></i>
+      <h2 class="h6 fw-semibold mb-1">Enter a keyword to search across your authorized portal</h2>
+      <p class="text-muted small mb-0">
+        Try a book title, author, ISBN, category name, student roll number, transaction code (e.g. <code>ISS-</code>), or report name.
+      </p>
+    </div>
+  </div>
+  {% elif results.total_hits == 0 %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+      <i data-lucide="search-x" class="text-muted mb-2" style="width:40px;height:40px;"></i>
+      <h2 class="h6 fw-semibold mb-1">No matching records found for "{{ query }}"</h2>
+      <p class="text-muted small mb-3">Try fewer keywords, check spelling, or clear filters in the specific module.</p>
+      <a href="{{ url_for(search_endpoint) }}" class="btn btn-outline-primary btn-sm">Start New Search</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="row g-4">
+    {% set books_items = results.sections.get('books', []) %}
+    {% if books_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Books ({{ books_items|length }})</span>
+          <a href="{{ url_for('admin.manage_books' if current_user.is_admin else 'books.manage_books', q=query) }}" class="small text-decoration-none">View all in Catalog &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in books_items %}
+          <a href="{{ url_for('books.book_detail', book_id=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge {{ 'bg-success-subtle text-success' if item.available else 'bg-secondary-subtle text-secondary' }}">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set cat_items = results.sections.get('categories', []) %}
+    {% if cat_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Categories ({{ cat_items|length }})</span>
+          <a href="{{ url_for('admin.manage_categories' if current_user.is_admin else 'books.manage_categories') }}" class="small text-decoration-none">Manage Categories &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in cat_items %}
+          <a href="{{ url_for('admin.manage_books' if current_user.is_admin else 'books.manage_books', category=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge bg-light text-dark border">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set stu_items = results.sections.get('students', []) %}
+    {% if stu_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Students ({{ stu_items|length }})</span>
+          <a href="{{ url_for('admin.manage_students' if current_user.is_admin else 'librarian.student_directory', q=query) }}" class="small text-decoration-none">All Students &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in stu_items %}
+          <a href="{{ url_for('admin.view_student' if current_user.is_admin else 'librarian.view_student', student_id=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge {{ 'bg-success-subtle text-success' if item.meta == 'Active' else 'bg-danger-subtle text-danger' }}">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set bor_items = results.sections.get('borrowing', []) %}
+    {% if bor_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Borrowing Records ({{ bor_items|length }})</span>
+          <a href="{{ url_for('admin.issue_return' if current_user.is_admin else 'circulation.borrowing_records', q=query) }}" class="small text-decoration-none">All Transactions &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in bor_items %}
+          <a href="{{ url_for('circulation.transaction_detail', issue_id=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge bg-info-subtle text-dark">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set rep_items = results.sections.get('reports', []) %}
+    {% if rep_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Reports &amp; Analytics ({{ rep_items|length }})</span>
+          <a href="{{ url_for('admin.reports' if current_user.is_admin else 'reports.dashboard') }}" class="small text-decoration-none">Open Reports &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in rep_items %}
+          <a href="{{ url_for('admin.reports' if current_user.is_admin else 'reports.dashboard', report_type=item.key) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge bg-light text-dark border">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if current_user.is_admin %}
+      {% set lib_items = results.sections.get('librarians', []) %}
+      {% if lib_items %}
+      <div class="col-12 col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="fw-semibold text-navy">Librarians ({{ lib_items|length }})</span>
+            <a href="{{ url_for('admin.manage_staff', q=query) }}" class="small text-decoration-none">Manage Librarians &rarr;</a>
+          </div>
+          <div class="list-group list-group-flush">
+            {% for item in lib_items %}
+            <a href="{{ url_for('admin.view_librarian', user_id=item.id) }}" class="list-group-item list-group-item-action">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <div>
+                  <div class="fw-semibold text-dark">{{ item.title }}</div>
+                  <div class="small text-muted">{{ item.subtitle }}</div>
+                </div>
+                <span class="badge {{ 'bg-success-subtle text-success' if item.meta == 'Active' else 'bg-danger-subtle text-danger' }}">{{ item.meta }}</span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% set log_items = results.sections.get('audit_logs', []) %}
+      {% if log_items %}
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="fw-semibold text-navy">Audit Logs ({{ log_items|length }})</span>
+            <a href="{{ url_for('admin.activity_logs', q=query) }}" class="small text-decoration-none">Open Activity Logs &rarr;</a>
+          </div>
+          <div class="list-group list-group-flush">
+            {% for item in log_items %}
+            <a href="{{ url_for('admin.view_activity_log', log_id=item.id) }}" class="list-group-item list-group-item-action">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                  <div class="fw-semibold text-dark">{{ item.title }}</div>
+                  <div class="small text-muted">{{ item.subtitle }}</div>
+                </div>
+                <span class="small text-muted">{{ item.meta }}</span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "student/base_student.html" %}
+
+{% block title %}Global Search{% if query %} — {{ query }}{% endif %} | Student Portal{% endblock %}
+{% block topbar_title %}Search Library &amp; My Records{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+      <h1 class="h4 fw-bold text-navy mb-1">
+        <i data-lucide="search" class="me-1" style="width:20px;height:20px;"></i>
+        Global Student Search
+      </h1>
+      <p class="text-muted small mb-0">
+        Search across library catalog books, categories, your personal borrowing history, and your notifications.
+      </p>
+    </div>
+    {% if query %}
+    <span class="badge bg-primary-subtle text-primary border px-3 py-2">
+      {{ results.total_hits }} match{{ '' if results.total_hits == 1 else 'es' }} for "{{ query }}"
+    </span>
+    {% endif %}
+  </div>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('student.global_search_page') }}" class="row g-2 align-items-center">
+        <div class="col-12 col-md-9">
+          <div class="input-group">
+            <span class="input-group-text bg-white border-end-0 text-muted">
+              <i data-lucide="search" style="width:16px;height:16px;"></i>
+            </span>
+            <input type="search" name="q" value="{{ query }}" class="form-control border-start-0"
+                   placeholder="Search catalog books, categories, your loans, or alerts..."
+                   aria-label="Global student search" autofocus>
+          </div>
+        </div>
+        <div class="col-12 col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+          {% if query %}
+          <a href="{{ url_for('student.global_search_page') }}" class="btn btn-outline-secondary">Clear</a>
+          {% endif %}
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if not query %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+      <i data-lucide="sparkles" class="text-primary mb-2" style="width:38px;height:38px;"></i>
+      <h2 class="h6 fw-semibold mb-1">Search across books &amp; your personal library activity</h2>
+      <p class="text-muted small mb-3">
+        For multi-filter catalog browsing (year range, availability, sorting), open the <a href="{{ url_for('student.browse_books') }}">Smart Book Search</a>.
+      </p>
+    </div>
+  </div>
+  {% elif results.total_hits == 0 %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-body text-center py-5">
+      <i data-lucide="search-x" class="text-muted mb-2" style="width:38px;height:38px;"></i>
+      <h2 class="h6 fw-semibold mb-1">No matching records found for "{{ query }}"</h2>
+      <p class="text-muted small mb-3">Try a broader keyword or browse available categories.</p>
+      <a href="{{ url_for('student.browse_books') }}" class="btn btn-outline-primary btn-sm">Browse Full Catalog</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="row g-4">
+    {% set books_items = results.sections.get('books', []) %}
+    {% if books_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Catalog Books ({{ books_items|length }})</span>
+          <a href="{{ url_for('student.browse_books', q=query) }}" class="small text-decoration-none">Advanced Search &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in books_items %}
+          <a href="{{ url_for('student.book_detail', book_id=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge {{ 'bg-success-subtle text-success' if item.available else 'bg-secondary-subtle text-secondary' }}">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set cat_items = results.sections.get('categories', []) %}
+    {% if cat_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">Categories ({{ cat_items|length }})</span>
+          <a href="{{ url_for('student.browse_books') }}" class="small text-decoration-none">Browse All &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in cat_items %}
+          <a href="{{ url_for('student.browse_books', category=item.id) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge bg-light text-dark border">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set bor_items = results.sections.get('borrowing', []) %}
+    {% if bor_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">My Borrowing Records ({{ bor_items|length }})</span>
+          <a href="{{ url_for('student.borrowing_history', q=query) }}" class="small text-decoration-none">Full History &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in bor_items %}
+          <a href="{{ url_for('student.borrowing_history', q=query) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge bg-info-subtle text-dark">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    {% set note_items = results.sections.get('notifications', []) %}
+    {% if note_items %}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+          <span class="fw-semibold text-navy">My Notifications ({{ note_items|length }})</span>
+          <a href="{{ url_for('student.notifications', q=query) }}" class="small text-decoration-none">Notification Center &rarr;</a>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for item in note_items %}
+          <a href="{{ url_for('student.notifications', q=query) }}" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold text-dark">{{ item.title }}</div>
+                <div class="small text-muted">{{ item.subtitle }}</div>
+              </div>
+              <span class="badge {{ 'bg-primary-subtle text-primary' if item.meta == 'Unread' else 'bg-light text-muted border' }}">{{ item.meta }}</span>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

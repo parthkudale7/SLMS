@@ -1,0 +1,171 @@
+{% extends base_template %}
+{% block title %}Book Categories — {{ app_name }}{% endblock %}
+{% block page_title %}Book Categories{% endblock %}
+
+{% block content %}
+{% set list_endpoint = 'admin.manage_books' if current_user.is_admin else 'books.manage_books' %}
+{% set is_admin_origin = 'admin' if current_user.is_admin else 'books' %}
+
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="tags" style="width:13px;height:13px;"></i>
+      Subject Taxonomy
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Manage Book Categories</h2>
+    <p class="text-muted small mb-0">Organize the library catalog into clear subject classifications and academic genres.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for(list_endpoint) }}" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="book-copy" style="width:15px;height:15px;"></i>
+      Manage Books
+    </a>
+    <a href="{{ url_for('books.add_book') }}" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="plus" style="width:15px;height:15px;"></i>
+      Add New Book
+    </a>
+  </div>
+</section>
+
+<div class="row g-4">
+  <!-- Create Category Card -->
+  <div class="col-12 col-lg-4">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Add New Category</h3>
+      </div>
+      <div class="admin-panel-body">
+        <form method="POST" action="{{ url_for(redirect_endpoint) }}" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">
+            <label for="catName" class="form-label small fw-semibold">{{ form.name.label.text }} <span class="text-danger">*</span></label>
+            {{ form.name(class="form-control form-control-slms" + (" is-invalid" if form.name.errors else ""), id="catName") }}
+            {% for err in form.name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="catDesc" class="form-label small fw-semibold">{{ form.description.label.text }}</label>
+            {{ form.description(class="form-control form-control-slms" + (" is-invalid" if form.description.errors else ""), id="catDesc") }}
+            {% for err in form.description.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary-custom w-100 d-inline-flex justify-content-center align-items-center gap-1">
+            <i data-lucide="plus" style="width:16px;height:16px;"></i>
+            Create Category
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Category Directory Table -->
+  <div class="col-12 col-lg-8">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <div>
+          <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Existing Categories</h3>
+          <span class="small text-muted">{{ category_items|length }} active category(ies)</span>
+        </div>
+      </div>
+
+      {% if category_items %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Category</th>
+                <th>Description</th>
+                <th class="text-center">Titles</th>
+                <th class="text-center">Copies</th>
+                <th class="text-end pe-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in category_items %}
+                {% set cat = item.category %}
+                <tr>
+                  <td class="ps-3 fw-semibold">{{ cat.name }}</td>
+                  <td class="small text-muted">{{ cat.description or '—' }}</td>
+                  <td class="text-center"><span class="badge bg-light text-dark border">{{ item.title_count }}</span></td>
+                  <td class="text-center fw-semibold">{{ item.total_copies }}</td>
+                  <td class="text-end pe-3">
+                    <div class="d-inline-flex gap-1">
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        title="Edit Category"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editCategoryModal"
+                        data-update-url="{{ url_for('books.edit_category', cat_id=cat.id) }}"
+                        data-cat-name="{{ cat.name }}"
+                        data-cat-description="{{ cat.description or '' }}"
+                      >
+                        <i data-lucide="pencil" style="width:14px;height:14px;"></i>
+                      </button>
+
+                      <form method="POST" action="{{ url_for('books.delete_category', cat_id=cat.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="origin" value="{{ is_admin_origin }}">
+                        <button
+                          type="submit"
+                          class="btn btn-sm btn-outline-danger"
+                          title="{% if item.title_count > 0 %}Cannot delete while books are assigned{% else %}Delete Category{% endif %}"
+                          {% if item.title_count > 0 %}disabled{% endif %}
+                        >
+                          <i data-lucide="trash-2" style="width:14px;height:14px;"></i>
+                        </button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state-box m-3">
+          <div class="empty-state-icon">
+            <i data-lucide="tags" style="width:24px;height:24px;"></i>
+          </div>
+          <h4 class="h6 fw-semibold text-dark mb-1">No categories defined yet</h4>
+          <p class="small text-muted mb-0">Add your first subject category using the form on the left to start organizing books.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Edit Category Modal ═══ -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold" id="editCategoryModalLabel">Edit Category</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="editCategoryForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="origin" value="{{ is_admin_origin }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="editCatName" class="form-label small fw-semibold">Category Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control form-control-slms" id="editCatName" name="name" required minlength="2" maxlength="100">
+          </div>
+          <div class="mb-0">
+            <label for="editCatDescription" class="form-label small fw-semibold">Description</label>
+            <textarea class="form-control form-control-slms" id="editCatDescription" name="description" rows="2" maxlength="255"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}

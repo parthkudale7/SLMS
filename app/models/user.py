@@ -41,6 +41,14 @@ class User(db.Model, UserMixin):
         cascade="all, delete-orphan",
     )
 
+    # Relationship to librarian profile (one-to-one)
+    librarian = db.relationship(
+        "Librarian",
+        backref="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
     # ── Role constants ─────────────────────────────────────────────
     ROLE_ADMIN = "ADMIN"
     ROLE_LIBRARIAN = "LIBRARIAN"

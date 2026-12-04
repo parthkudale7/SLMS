@@ -1,124 +1,316 @@
-{% extends "base.html" %}
+{% extends "librarian/base_librarian.html" %}
 {% block title %}Librarian Dashboard — {{ app_name }}{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-{% endblock %}
+{% block page_title %}Librarian Circulation Desk{% endblock %}
 
 {% block content %}
-<div class="dashboard-wrapper">
-  <div class="container">
+<!-- Librarian Hero Welcome Banner -->
+<section class="librarian-desk-banner">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="badge bg-white text-primary fw-semibold">
+          <i data-lucide="bookmark" style="width:13px;height:13px;"></i>
+          Library Staff
+        </span>
+        <span class="badge bg-success-subtle text-success">Active</span>
+        <span class="badge bg-info-subtle text-info-emphasis">Max {{ metrics.max_borrow_limit }} Books / Student</span>
+      </div>
+      <h2 class="h3 fw-bold mb-1 text-white">Welcome, {{ user.full_name }}</h2>
+      <p class="small librarian-banner-meta mb-0">
+        {{ user.email }} &bull; Staff ID: #{{ user.id }} &bull; Daily Fine Rate: {{ metrics.daily_fine_rate }}/day
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-light btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+        <i data-lucide="book-up" style="width:15px;height:15px;"></i>
+        Issue Book
+      </a>
+      <a href="{{ url_for('circulation.return_book') }}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="corner-down-left" style="width:15px;height:15px;"></i>
+        Return Book
+      </a>
+    </div>
+  </div>
+</section>
 
-    <!-- Librarian Hero Banner -->
-    <div class="dashboard-hero">
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="profile-badge badge-role-librarian">
-              <i data-lucide="bookmark" style="width:14px;height:14px;"></i>
-              Library Staff
-            </span>
-            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+<!-- 8 Live Database Metrics Cards -->
+<section class="mb-4" aria-label="Librarian Live Statistics">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="book-copy" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_books }}</div>
+        <div class="stat-metric-footer">{{ metrics.total_copies }} total physical copies</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Available Books</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.available_books }}</div>
+        <div class="stat-metric-footer">{{ metrics.available_titles }} title(s) ready on shelf</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Issued Books</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="book-open" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.currently_issued }}</div>
+        <div class="stat-metric-footer">Active checked-out copies</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Registered Students</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="graduation-cap" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.total_students }}</div>
+        <div class="stat-metric-footer">{{ metrics.active_students }} active borrower account(s)</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue Books</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-triangle" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value {% if metrics.overdue_books > 0 %}text-danger{% endif %}">{{ metrics.overdue_books }}</div>
+        <div class="stat-metric-footer">Unpaid fines: {{ metrics.outstanding_fines }}</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Pending Returns</span>
+          <span class="stat-metric-icon stat-icon-warning"><i data-lucide="clock" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.pending_returns }}</div>
+        <div class="stat-metric-footer">{{ metrics.due_today_count }} copy/copies due today</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Today's Issued Books</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="arrow-up-right" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.todays_issued }}</div>
+        <div class="stat-metric-footer">Issued today at circulation desk</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Today's Returned Books</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="arrow-down-left" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ metrics.todays_returned }}</div>
+        <div class="stat-metric-footer">Processed returns today</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Daily Library Operations -->
+<h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">Daily Library Operations</h4>
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="arrow-up-right" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Issue Book Terminal
+      </h5>
+      <p class="small text-muted mb-3">
+        Issue available books to active registered students with automatic due date and borrowing limit checks.
+      </p>
+      <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-sm btn-primary">Issue Book</a>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="arrow-down-left" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Return Book Terminal
+      </h5>
+      <p class="small text-muted mb-3">
+        Process returns by Student ID, Name, or ISBN, calculate overdue fines, and restore copy stock.
+      </p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('circulation.return_book') }}" class="btn btn-sm btn-success">Return Book</a>
+        <a href="{{ url_for('circulation.borrowing_records') }}" class="btn btn-sm btn-outline-secondary">Records</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="graduation-cap" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Student Directory &amp; History
+      </h5>
+      <p class="small text-muted mb-3">
+        Search registered students, inspect profiles, view individual borrowing histories, and check unpaid fines.
+      </p>
+      <a href="{{ url_for('librarian.student_directory') }}" class="btn btn-sm btn-outline-primary">View Students</a>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="book-copy" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Book Catalog &amp; Categories
+      </h5>
+      <p class="small text-muted mb-3">
+        Manage books, ISBNs, cover images, shelf stock counts, and subject categories.
+      </p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('books.manage_books') }}" class="btn btn-sm btn-outline-primary">Manage Books</a>
+        <a href="{{ url_for('books.manage_categories') }}" class="btn btn-sm btn-outline-secondary">Categories</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="receipt" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Overdue &amp; Fine Collection
+      </h5>
+      <p class="small text-muted mb-3">
+        Track overdue books, collect fine payments, and review official payment receipts.
+      </p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('circulation.overdue_books') }}" class="btn btn-sm btn-outline-danger">Overdue</a>
+        <a href="{{ url_for('circulation.manage_fines') }}" class="btn btn-sm btn-warning text-dark">Fines</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-lg-4">
+    <div class="dashboard-card-placeholder border-primary-subtle bg-white h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle">Active Module</span>
+      </div>
+      <h5 class="h6 fw-semibold text-dark mb-2">
+        <i data-lucide="bar-chart-3" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
+        Reports &amp; Activity Logs
+      </h5>
+      <p class="small text-muted mb-3">
+        Generate PDF/Excel library reports and inspect your audited librarian desk activities.
+      </p>
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('reports.dashboard') }}" class="btn btn-sm btn-outline-primary">Reports</a>
+        <a href="{{ url_for('librarian.my_activity') }}" class="btn btn-sm btn-outline-secondary">My Activity</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Circulation & Personal Audit Preview -->
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Recent Circulation Activity</h3>
+        <a href="{{ url_for('circulation.borrowing_records') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.74rem;">All Records</a>
+      </div>
+      {% if recent_borrowing %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Tx ID</th>
+                <th>Student</th>
+                <th>Book</th>
+                <th>Due Date</th>
+                <th class="pe-3">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in recent_borrowing %}
+                <tr>
+                  <td class="ps-3 fw-semibold">
+                    <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="text-decoration-none">{{ tx.transaction_code }}</a>
+                  </td>
+                  <td>{{ tx.student_name }}</td>
+                  <td>{{ tx.book_title }}</td>
+                  <td class="text-nowrap">{{ tx.due_date }}</td>
+                  <td class="pe-3">
+                    {% if tx.status == 'RETURNED' %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                    {% elif tx.status == 'OVERDUE' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue</span>
+                    {% else %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="admin-panel-body small text-muted">No circulation transactions recorded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">My Recent Actions</h3>
+        <a href="{{ url_for('librarian.my_activity') }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.74rem;">Full Log</a>
+      </div>
+      <div class="admin-panel-body">
+        {% if recent_logs %}
+          <div class="d-flex flex-column gap-2">
+            {% for log in recent_logs %}
+              <div class="border rounded-3 p-2 bg-light small">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge bg-primary-subtle text-primary border border-primary-subtle">{{ log.action_label }}</span>
+                  <span class="text-muted" style="font-size:0.72rem;">{{ log.created_at.strftime('%Y-%m-%d %H:%M') if log.created_at else '' }}</span>
+                </div>
+                <div class="text-dark">{{ log.description }}</div>
+              </div>
+            {% endfor %}
           </div>
-          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
-          <p class="text-muted small mb-0">
-            <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:4px;"></i>
-            {{ user.email }} &bull; Staff ID: #{{ user.id }}
-          </p>
-        </div>
-        <div class="d-flex gap-2">
-          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
-            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
-            Sign Out
-          </a>
-        </div>
+        {% else %}
+          <div class="text-muted small">No personal activity logged yet.</div>
+        {% endif %}
       </div>
     </div>
-
-    <!-- Quick Operations Placeholders (Phase 3+) -->
-    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">Daily Library Operations</h4>
-    <div class="row g-4">
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="arrow-up-right" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Issue Book Terminal
-          </h5>
-          <p class="small text-muted mb-0">
-            Issue books to registered students using roll number lookup, barcode scanning, and due date assignment.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="arrow-down-left" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Return Book Terminal
-          </h5>
-          <p class="small text-muted mb-0">
-            Process returned books, check condition, automatically calculate overdue fines, and return copies to shelves.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="book-plus" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Add New Book Record
-          </h5>
-          <p class="small text-muted mb-0">
-            Catalog new titles with ISBN, authors, publisher, edition, rack location, and total quantity copies.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="search" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Catalog &amp; Inventory Search
-          </h5>
-          <p class="small text-muted mb-0">
-            Quickly check book availability, current borrowers, reserved copies, and shelf locations.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="receipt" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Fine Collection &amp; Receipts
-          </h5>
-          <p class="small text-muted mb-0">
-            Collect pending overdue fines from students and issue digital payment receipts.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="bell" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Overdue Reminders
-          </h5>
-          <p class="small text-muted mb-0">
-            Send digital notifications and due date reminders to students with active borrowings.
-          </p>
-        </div>
-      </div>
-
-    </div>
-
   </div>
 </div>
 {% endblock %}

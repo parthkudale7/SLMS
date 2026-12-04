@@ -1,0 +1,223 @@
+{% extends "librarian/base_librarian.html" %}
+{% block title %}Registered Students — {{ app_name }}{% endblock %}
+{% block page_title %}Registered Students{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="graduation-cap" style="width:13px;height:13px;"></i>
+      Student Directory (Read-Only)
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Registered Students</h2>
+    <p class="text-muted small mb-0">
+      Look up student accounts, inspect borrowing histories, and verify overdue balances before issuing books.
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('circulation.issue_book') }}" class="btn btn-primary-custom btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="book-up" style="width:15px;height:15px;"></i>
+      Issue Book
+    </a>
+  </div>
+</section>
+
+<!-- Summary Cards -->
+<section class="mb-4">
+  <div class="row g-3 g-lg-4">
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Registered Students</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="users" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ counts.total }}</div>
+        <div class="stat-metric-footer">Enrolled institutional student profiles</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Active Borrowers</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="user-check" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ counts.active }}</div>
+        <div class="stat-metric-footer">Eligible for book issuing</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="stat-metric-card">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Inactive Accounts</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="user-x" style="width:20px;height:20px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ counts.inactive }}</div>
+        <div class="stat-metric-footer">Borrowing restricted</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search & Filters -->
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('librarian.student_directory') }}" class="row g-3 align-items-end">
+      <div class="col-12 col-lg-3">
+        <label for="libStuSearch" class="form-label small fw-semibold text-muted mb-1">Search Students</label>
+        <div class="position-relative">
+          <i data-lucide="search" class="admin-search-icon"></i>
+          <input
+            type="search"
+            id="libStuSearch"
+            name="q"
+            value="{{ search_query }}"
+            class="form-control form-control-slms ps-5"
+            placeholder="Name, email, Student ID, or Roll No."
+          >
+        </div>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="libStuDept" class="form-label small fw-semibold text-muted mb-1">Department</label>
+        <select id="libStuDept" name="department" class="form-select form-control-slms">
+          <option value="">All</option>
+          {% for dept in filter_options.departments %}
+            <option value="{{ dept }}" {% if selected_department == dept %}selected{% endif %}>{{ dept }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="libStuYear" class="form-label small fw-semibold text-muted mb-1">Academic Year</label>
+        <select id="libStuYear" name="academic_year" class="form-select form-control-slms">
+          <option value="">All</option>
+          {% for yr in filter_options.academic_years %}
+            <option value="{{ yr }}" {% if selected_year == yr %}selected{% endif %}>{{ yr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-1">
+        <label for="libStuStatus" class="form-label small fw-semibold text-muted mb-1">Status</label>
+        <select id="libStuStatus" name="status" class="form-select form-control-slms">
+          <option value="">All</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="libStuSort" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="libStuSort" name="sort" class="form-select form-control-slms">
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="name_asc" {% if selected_sort == 'name_asc' %}selected{% endif %}>Name (A–Z)</option>
+          <option value="name_desc" {% if selected_sort == 'name_desc' %}selected{% endif %}>Name (Z–A)</option>
+          <option value="student_id" {% if selected_sort == 'student_id' %}selected{% endif %}>Student ID</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-1">
+        <label for="libStuPerPage" class="form-label small fw-semibold text-muted mb-1">Rows</label>
+        <select id="libStuPerPage" name="per_page" class="form-select form-control-slms">
+          <option value="10" {% if per_page == 10 %}selected{% endif %}>10</option>
+          <option value="20" {% if per_page == 20 %}selected{% endif %}>20</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+        </select>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-1 d-flex gap-1">
+        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 py-2">Apply</button>
+        {% if search_query or selected_department or selected_year or selected_status or (selected_sort and selected_sort != 'newest') or (per_page and per_page != 10) %}
+          <a href="{{ url_for('librarian.student_directory') }}" class="btn btn-outline-secondary btn-sm py-2">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Students Table -->
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Student Directory</h3>
+      <span class="small text-muted">Showing {{ students|length }} of {{ pagination.total }} student(s)</span>
+    </div>
+  </div>
+
+  {% if students %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Student ID</th>
+            <th>Full Name</th>
+            <th>Email Address</th>
+            <th>Roll Number</th>
+            <th>Department</th>
+            <th>Academic Year</th>
+            <th>Status</th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for stu in students %}
+            <tr>
+              <td class="ps-3"><span class="badge bg-light text-dark border fw-semibold">{{ stu.display_student_id }}</span></td>
+              <td class="fw-semibold">{{ stu.user.full_name }}</td>
+              <td class="text-muted">{{ stu.user.email }}</td>
+              <td>{{ stu.roll_number }}</td>
+              <td>{{ stu.department }}</td>
+              <td>{{ stu.academic_year }}</td>
+              <td>
+                {% if stu.user.is_active %}
+                  <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                {% else %}
+                  <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive</span>
+                {% endif %}
+              </td>
+              <td class="text-end pe-3">
+                <a href="{{ url_for('librarian.view_student', student_id=stu.id) }}" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1">
+                  <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                  View Profile
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+        <nav aria-label="Student directory pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('librarian.student_directory', page=pagination.prev_num, q=search_query, department=selected_department, academic_year=selected_year, status=selected_status, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('librarian.student_directory', page=p, q=search_query, department=selected_department, academic_year=selected_year, status=selected_status, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('librarian.student_directory', page=pagination.next_num, q=search_query, department=selected_department, academic_year=selected_year, status=selected_status, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="users" style="width:24px;height:24px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No matching students found</h4>
+      <p class="small text-muted mb-0">Try broadening your search or resetting department/status filters.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

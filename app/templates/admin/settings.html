@@ -1,0 +1,98 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Library Borrowing Rules &amp; Settings — {{ app_name }}{% endblock %}
+{% block page_title %}Settings &bull; Library Rules{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="settings" style="width:13px;height:13px;"></i>
+      Administration &amp; Policies
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Library Borrowing Rules &amp; Fine Settings</h2>
+    <p class="text-muted small mb-0">Configure student borrowing limits, default loan durations, and overdue fine rates across the institution.</p>
+  </div>
+  <div>
+    <a href="{{ url_for('admin.issue_return') }}" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="arrow-left-right" style="width:15px;height:15px;"></i>
+      Issue &amp; Return
+    </a>
+  </div>
+</section>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="admin-panel">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Policy Configuration</h3>
+      </div>
+      <div class="admin-panel-body">
+        <form method="POST" action="{{ url_for('admin.settings') }}" novalidate>
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">
+            <label for="max_books_per_student" class="form-label small fw-semibold">{{ form.max_books_per_student.label.text }} <span class="text-danger">*</span></label>
+            {{ form.max_books_per_student(class="form-control form-control-slms" + (" is-invalid" if form.max_books_per_student.errors else ""), id="max_books_per_student") }}
+            {% for err in form.max_books_per_student.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            <div class="form-text">Maximum simultaneous active borrowed books permitted per active student.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="default_borrow_days" class="form-label small fw-semibold">{{ form.default_borrow_days.label.text }} <span class="text-danger">*</span></label>
+            {{ form.default_borrow_days(class="form-control form-control-slms" + (" is-invalid" if form.default_borrow_days.errors else ""), id="default_borrow_days") }}
+            {% for err in form.default_borrow_days.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            <div class="form-text">Default loan duration (in days) auto-applied to new due dates when issuing a book.</div>
+          </div>
+
+          <div class="mb-4">
+            <label for="fine_per_day" class="form-label small fw-semibold">{{ form.fine_per_day.label.text }} <span class="text-danger">*</span></label>
+            {{ form.fine_per_day(class="form-control form-control-slms" + (" is-invalid" if form.fine_per_day.errors else ""), id="fine_per_day", step="0.01") }}
+            {% for err in form.fine_per_day.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+            <div class="form-text">Fine charged per overdue day for unreturned or late-returned books.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary-custom d-inline-flex align-items-center gap-1">
+            <i data-lucide="save" style="width:16px;height:16px;"></i>
+            Save Borrowing Rules
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Active Rules Summary</h3>
+      </div>
+      <div class="admin-panel-body">
+        <ul class="list-group list-group-flush small">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Max Books Per Student</span>
+            <strong class="text-dark">{{ rules.max_books_per_student }} book(s)</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Default Loan Duration</span>
+            <strong class="text-dark">{{ rules.default_borrow_days }} day(s)</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Overdue Fine Rate</span>
+            <strong class="text-dark">{{ "%.2f"|format(rules.fine_rate_decimal) }} / day</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Inactive Students</span>
+            <strong class="text-danger">Borrowing Blocked</strong>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span class="text-muted">Zero-Stock Titles</span>
+            <strong class="text-danger">Issuing Blocked</strong>
+          </li>
+        </ul>
+        <p class="small text-muted mt-3 mb-0">
+          Last updated: {{ rules.updated_at.strftime('%Y-%m-%d %H:%M UTC') if rules.updated_at else 'Default policy' }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

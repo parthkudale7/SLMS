@@ -1,0 +1,331 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Backup &amp; Recovery — {{ app_name }}{% endblock %}
+{% block page_title %}Backup, Recovery &amp; Data Management{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+    <div>
+      <span class="admin-role-pill">
+        <i data-lucide="database-backup" style="width:13px;height:13px;"></i>
+        Administrator Data Control
+      </span>
+      <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Database Backup, Recovery &amp; Exports</h2>
+      <p class="text-muted small mb-0">
+        Create checksum-verified database backups stored securely outside the web root, perform controlled restores, and export sanitized CSV datasets.
+      </p>
+    </div>
+    <form method="POST" action="{{ url_for('admin.create_backup') }}" class="d-flex gap-2 align-items-center flex-wrap">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input
+        type="text"
+        name="notes"
+        maxlength="120"
+        class="form-control form-control-sm form-control-slms"
+        style="width:200px;"
+        placeholder="Optional backup label..."
+      >
+      <button type="submit" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="download-cloud" style="width:15px;height:15px;"></i>
+        Create Manual Backup
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- 4 Summary KPI Cards -->
+<section class="mb-4" aria-label="Backup & Database Overview">
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Last Successful Backup</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
+        </div>
+        {% if overview.last_successful_backup %}
+          <div class="fw-bold text-dark small mb-1">{{ overview.last_successful_backup.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+          <div class="stat-metric-footer text-truncate">{{ overview.last_successful_backup.filename }} ({{ overview.last_successful_backup.size_label }})</div>
+        {% else %}
+          <div class="stat-metric-value fs-5">None</div>
+          <div class="stat-metric-footer">Create your first backup above</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Available Backup Files</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="archive" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ overview.backups|selectattr('status', 'equalto', 'SUCCESS')|list|length }}</div>
+        <div class="stat-metric-footer">Stored in protected instance storage</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Database Connectivity</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="database" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value fs-5 text-success">{{ overview.health.database_status }}</div>
+        <div class="stat-metric-footer">{{ overview.health.database_engine }} &bull; {{ overview.health.db_latency_ms }} ms</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Scheduled Backups</span>
+          <span class="stat-metric-icon stat-icon-warning"><i data-lucide="clock" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value fs-5">{{ 'Enabled' if overview.schedule.is_enabled else 'Manual Only' }}</div>
+        <div class="stat-metric-footer">{{ overview.schedule.frequency }} &bull; Keep {{ overview.schedule.retention_count }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Available Backup Files & History -->
+<div class="admin-panel mb-4">
+  <div class="admin-panel-header">
+    <h3 class="admin-panel-title">
+      <i data-lucide="history" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+      Backup History &amp; Saved Archives
+    </h3>
+    <span class="small text-muted">{{ overview.backups|length }} recent record(s)</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table admin-table mb-0 small">
+      <thead>
+        <tr>
+          <th>Backup File</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Records</th>
+          <th>Size</th>
+          <th>Created By</th>
+          <th>Created (UTC)</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in overview.backups %}
+          <tr>
+            <td>
+              <div class="fw-semibold text-dark"><code>{{ b.filename }}</code></div>
+              {% if b.notes %}<div class="text-muted" style="font-size:0.74rem;">{{ b.notes }}</div>{% endif %}
+            </td>
+            <td><span class="badge bg-light text-dark border">{{ b.backup_type }}</span></td>
+            <td>
+              {% if b.status == 'SUCCESS' %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">SUCCESS</span>
+              {% else %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">FAILED</span>
+              {% endif %}
+            </td>
+            <td>{{ b.total_records }}</td>
+            <td class="text-nowrap">{{ b.size_label }}</td>
+            <td>{{ b.created_by_name }}</td>
+            <td class="text-nowrap">{{ b.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+            <td class="text-end">
+              {% if b.status == 'SUCCESS' %}
+                <a href="{{ url_for('admin.download_backup', filename=b.filename) }}" class="btn btn-sm btn-outline-primary py-0 px-2">
+                  Download
+                </a>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">No backups have been created yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Controlled Restoration & Automatic Backup Configuration -->
+<div class="row g-4 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="admin-panel h-100 border-warning-subtle">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title text-danger">
+          <i data-lucide="rotate-ccw" style="width:18px;height:18px;"></i>
+          Controlled Database Restoration
+        </h3>
+      </div>
+      <div class="admin-panel-body">
+        <div class="alert alert-warning small py-2 mb-3">
+          <strong>Safety Guarantee:</strong> Archives are verified by format &amp; SHA-256 checksum before any modification, and an automatic safety backup is created immediately prior to restoring.
+        </div>
+
+        <form method="POST" action="{{ url_for('admin.restore_backup') }}" enctype="multipart/form-data" class="d-flex flex-column gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div>
+            <label for="restoreUploadInput" class="form-label small fw-semibold text-dark">Upload Backup Archive (.zip)</label>
+            <input type="file" id="restoreUploadInput" name="backup_file" accept=".zip" class="form-control form-control-sm form-control-slms">
+          </div>
+
+          <div>
+            <label for="restoreSelectInput" class="form-label small fw-semibold text-dark">Or Choose Existing Saved Backup</label>
+            <select id="restoreSelectInput" name="existing_filename" class="form-select form-select-sm form-control-slms">
+              <option value="">-- Select saved archive (if not uploading) --</option>
+              {% for b in overview.backups if b.status == 'SUCCESS' %}
+                <option value="{{ b.filename }}">{{ b.filename }} ({{ b.total_records }} rows, {{ b.size_label }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="restoreConfirmCheck" name="confirm_checkbox" required>
+            <label class="form-check-label small fw-semibold text-dark" for="restoreConfirmCheck">
+              I understand restoring replaces current records after creating a safety backup.
+            </label>
+          </div>
+
+          <div>
+            <label for="restoreConfirmText" class="form-label small fw-semibold text-danger">Type <code>RESTORE</code> to confirm *</label>
+            <input type="text" id="restoreConfirmText" name="confirm_text" required autocomplete="off" class="form-control form-control-sm form-control-slms" placeholder="RESTORE">
+          </div>
+
+          <button type="submit" class="btn btn-danger btn-sm w-100">
+            Verify &amp; Restore Database
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="calendar-clock" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Automatic Scheduled Backups &amp; Retention
+        </h3>
+      </div>
+      <div class="admin-panel-body">
+        <form method="POST" action="{{ url_for('admin.save_backup_schedule') }}" class="d-flex flex-column gap-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="schedEnabled" name="is_enabled" {% if overview.schedule.is_enabled %}checked{% endif %}>
+            <label class="form-check-label small fw-semibold text-dark" for="schedEnabled">Enable Scheduled Backups</label>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-6">
+              <label for="schedFreq" class="form-label small fw-semibold text-dark">Frequency</label>
+              <select id="schedFreq" name="frequency" class="form-select form-select-sm form-control-slms">
+                <option value="HOURLY" {% if overview.schedule.frequency == 'HOURLY' %}selected{% endif %}>Hourly</option>
+                <option value="DAILY" {% if overview.schedule.frequency == 'DAILY' %}selected{% endif %}>Daily</option>
+                <option value="WEEKLY" {% if overview.schedule.frequency == 'WEEKLY' %}selected{% endif %}>Weekly</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label for="schedRetention" class="form-label small fw-semibold text-dark">Retain Scheduled Copies</label>
+              <input type="number" id="schedRetention" name="retention_count" min="1" max="50" value="{{ overview.schedule.retention_count }}" class="form-control form-control-sm form-control-slms">
+            </div>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Save Schedule</button>
+            <button type="submit" name="run_now" value="1" class="btn btn-outline-primary btn-sm">Save &amp; Run Check Now</button>
+          </div>
+        </form>
+
+        <hr class="my-3">
+        <div class="small text-muted">
+          <div class="fw-semibold text-dark mb-1">Deployment Scheduler Note</div>
+          <p class="mb-1">
+            Last Run: <strong>{{ overview.schedule.last_run_at.strftime('%Y-%m-%d %H:%M UTC') if overview.schedule.last_run_at else 'Never' }}</strong>
+            {% if overview.schedule.last_status %}({{ overview.schedule.last_status }}){% endif %}
+          </p>
+          <p class="mb-0" style="font-size:0.76rem;">
+            Configure OS cron or Windows Task Scheduler to invoke <code>flask run-scheduled-backup</code> periodically so automated backups run unattended.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Data Exports, Table Record Counts & Export History -->
+<div class="row g-4">
+  <div class="col-12 col-lg-6">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="file-spreadsheet" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          CSV Data Exports
+        </h3>
+        <span class="small text-muted">No password hashes exported</span>
+      </div>
+      <div class="admin-panel-body">
+        <div class="row g-2 mb-3">
+          {% for key, label in overview.export_datasets.items() %}
+            <div class="col-12 col-sm-6">
+              <a href="{{ url_for('admin.export_data_csv', dataset=key) }}" class="btn btn-sm btn-outline-primary w-100 text-start d-flex justify-content-between align-items-center">
+                <span>{{ label }}</span>
+                <i data-lucide="download" style="width:14px;height:14px;"></i>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+
+        <h4 class="h6 fw-bold text-dark mt-3 mb-2">Recent Export History</h4>
+        {% if overview.exports %}
+          <div class="table-responsive">
+            <table class="table table-sm admin-table mb-0 small">
+              <thead><tr><th>Dataset</th><th>Rows</th><th>Admin</th><th>Exported</th></tr></thead>
+              <tbody>
+                {% for ex in overview.exports %}
+                  <tr>
+                    <td class="fw-medium">{{ ex.export_type|title }} ({{ ex.file_format }})</td>
+                    <td>{{ ex.row_count }}</td>
+                    <td>{{ ex.exported_by_name }}</td>
+                    <td class="text-nowrap">{{ ex.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="small text-muted mb-0">No CSV exports generated yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-6">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="admin-panel-title">
+          <i data-lucide="table-2" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Database Table Record Counts
+        </h3>
+        <span class="small text-muted">{{ overview.table_counts|length }} core tables</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm admin-table mb-0 small">
+          <thead><tr><th>Table Name</th><th class="text-end">Row Count</th></tr></thead>
+          <tbody>
+            {% for tbl in overview.table_counts %}
+              <tr>
+                <td><code>{{ tbl.name }}</code></td>
+                <td class="text-end fw-semibold">{{ tbl.count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

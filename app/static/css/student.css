@@ -1,0 +1,229 @@
+/* ── Phase 7: Student Portal Visual Refinements ──────────────────── */
+.student-sidebar {
+  background: linear-gradient(180deg, #0b2447 0%, #19376d 100%);
+}
+
+.student-portal-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.student-hero-banner {
+  background: linear-gradient(135deg, #0f2a4a 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.student-hero-banner .student-hero-meta {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.student-catalog-card {
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.student-catalog-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.student-book-cover-wrap {
+  height: 185px;
+  background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.student-book-cover-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.smart-suggestions-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1050;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  box-shadow: var(--shadow-md);
+  margin-top: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.smart-search-clear-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.smart-search-clear-btn:hover {
+  color: var(--color-danger);
+}
+
+/* ── Phase 9.3: Reading Intelligence Insights & Timeline ───────── */
+.reading-chart-box {
+  position: relative;
+  height: 235px;
+  width: 100%;
+}
+
+.reading-timeline {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.reading-timeline::before {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.reading-timeline-item {
+  position: relative;
+  padding-bottom: 1rem;
+}
+
+.reading-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.reading-timeline-dot {
+  position: absolute;
+  left: -1.35rem;
+  top: 0.35rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px var(--color-border);
+}
+
+.reading-timeline-dot.dot-returned {
+  background-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+}
+
+.reading-timeline-dot.dot-borrowed {
+  background-color: #0f2a4a;
+  box-shadow: 0 0 0 2px rgba(15, 42, 74, 0.3);
+}
+
+/* ── Phase 9.4: AI Library Assistant Chat Interface ────────────── */
+.assistant-chat-panel {
+  min-height: 520px;
+}
+
+.assistant-chat-feed {
+  flex: 1 1 auto;
+  max-height: 480px;
+  min-height: 360px;
+  overflow-y: auto;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.chat-message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.chat-row-student {
+  justify-content: flex-end;
+}
+
+.chat-row-assistant {
+  justify-content: flex-start;
+}
+
+.chat-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.chat-avatar-bot {
+  background-color: #0f2a4a;
+  color: #ffffff;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  border-radius: 0.9rem;
+  padding: 0.75rem 0.95rem;
+  line-height: 1.45;
+  word-wrap: break-word;
+}
+
+.chat-bubble-student {
+  background-color: #0f2a4a;
+  color: #ffffff;
+  border-bottom-right-radius: 0.25rem;
+}
+
+.chat-bubble-assistant {
+  background-color: #ffffff;
+  color: #1e293b;
+  border: 1px solid var(--color-border);
+  border-bottom-left-radius: 0.25rem;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.chat-book-thumb {
+  width: 42px;
+  height: 56px;
+  border-radius: 0.35rem;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #64748b;
+}
+
+.chat-book-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 576px) {
+  .chat-bubble {
+    max-width: 92%;
+  }
+}

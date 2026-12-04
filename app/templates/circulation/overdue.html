@@ -1,0 +1,197 @@
+{% extends base_template %}
+{% block title %}Overdue Books — {{ app_name }}{% endblock %}
+{% block page_title %}Overdue Management{% endblock %}
+
+{% block content %}
+<section class="admin-welcome-banner">
+  <div>
+    <span class="admin-role-pill">
+      <i data-lucide="alert-triangle" style="width:13px;height:13px;"></i>
+      Automatic Overdue Detection
+    </span>
+    <h2 class="h4 fw-bold mb-1" style="color:var(--color-primary);">Overdue Books</h2>
+    <p class="text-muted small mb-0">
+      Active unreturned loans past their return due date as of <strong>{{ today.isoformat() }}</strong>. Daily fine rate: <strong>{{ rules.fine_rate_decimal }}/day</strong>.
+    </p>
+  </div>
+  <div>
+    <a href="{{ url_for('circulation.manage_fines') }}" class="btn btn-outline-warning text-dark btn-sm d-inline-flex align-items-center gap-1">
+      <i data-lucide="receipt" style="width:15px;height:15px;"></i>
+      Manage Fines
+    </a>
+  </div>
+</section>
+
+{% include "circulation/_nav_tabs.html" %}
+
+<section class="admin-panel mb-4">
+  <div class="admin-panel-body">
+    <form method="GET" action="{{ url_for('circulation.overdue_books') }}" class="row g-3 align-items-end">
+      <div class="col-12 col-lg-5">
+        <label for="overdueSearch" class="form-label small fw-semibold text-muted mb-1">Filter Overdue Records</label>
+        <input type="search" id="overdueSearch" name="q" value="{{ search }}" class="form-control form-control-slms" placeholder="Search Student ID, Name, Book Title, ISBN, or Tx ID...">
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <label for="overdueSort" class="form-label small fw-semibold text-muted mb-1">Sort By</label>
+        <select id="overdueSort" name="sort" class="form-select form-control-slms">
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Issue Date</option>
+          <option value="due_asc" {% if selected_sort == 'due_asc' %}selected{% endif %}>Most Overdue (Earliest Due)</option>
+          <option value="due_desc" {% if selected_sort == 'due_desc' %}selected{% endif %}>Latest Due Date</option>
+          <option value="student_asc" {% if selected_sort == 'student_asc' %}selected{% endif %}>Student Name (A–Z)</option>
+          <option value="title_asc" {% if selected_sort == 'title_asc' %}selected{% endif %}>Book Title (A–Z)</option>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label for="overduePerPage" class="form-label small fw-semibold text-muted mb-1">Rows / Page</label>
+        <select id="overduePerPage" name="per_page" class="form-select form-control-slms">
+          <option value="12" {% if per_page == 12 %}selected{% endif %}>12 per page</option>
+          <option value="24" {% if per_page == 24 %}selected{% endif %}>24 per page</option>
+          <option value="50" {% if per_page == 50 %}selected{% endif %}>50 per page</option>
+        </select>
+      </div>
+      <div class="col-12 col-md-4 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-danger btn-sm flex-grow-1 py-2">Apply</button>
+        {% if search or (selected_sort and selected_sort != 'newest') or (per_page and per_page != 12) %}
+          <a href="{{ url_for('circulation.overdue_books') }}" class="btn btn-outline-secondary btn-sm py-2">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="admin-panel">
+  <div class="admin-panel-header">
+    <div>
+      <h3 class="h6 fw-bold mb-0 text-danger">Currently Overdue Loans</h3>
+      <span class="small text-muted">{{ pagination.total }} overdue transaction(s) &bull; Total outstanding fines: {{ "%.2f"|format(stats.outstanding_fines) }}</span>
+    </div>
+  </div>
+
+  {% if records %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-3">Transaction ID</th>
+            <th>Student</th>
+            <th>Book &amp; ISBN</th>
+            <th>Due Date</th>
+            <th class="text-center">Overdue Days</th>
+            <th>Accrued Fine</th>
+            <th>Unpaid Balance</th>
+            <th class="text-end pe-3">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in records %}
+            {% set days_late = tx.overdue_days(as_of=today) %}
+            {% set fine_due = tx.computed_fine(as_of=today, fine_rate=rules.fine_rate_decimal) %}
+            {% set unpaid = tx.outstanding_fine(as_of=today, fine_rate=rules.fine_rate_decimal) %}
+            <tr>
+              <td class="ps-3 fw-semibold">
+                <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="text-decoration-none">{{ tx.transaction_code }}</a>
+              </td>
+              <td>
+                <div class="fw-semibold">{{ tx.student.user.full_name }}</div>
+                <div class="small text-muted">{{ tx.student.display_student_id }} &bull; {{ tx.student.user.email }}</div>
+              </td>
+              <td>
+                <div class="fw-medium">{{ tx.book.title }}</div>
+                <code class="small">{{ tx.book.isbn }}</code>
+              </td>
+              <td class="small text-danger fw-semibold">{{ tx.due_date.isoformat() }}</td>
+              <td class="text-center"><span class="badge bg-danger">{{ days_late }} day(s)</span></td>
+              <td class="fw-semibold">{{ "%.2f"|format(fine_due) }}</td>
+              <td class="fw-bold {% if unpaid > 0 %}text-danger{% else %}text-success{% endif %}">{{ "%.2f"|format(unpaid) }}</td>
+              <td class="text-end pe-3">
+                <div class="d-inline-flex gap-1">
+                  <a href="{{ url_for('circulation.transaction_detail', issue_id=tx.id) }}" class="btn btn-sm btn-outline-secondary" title="View Details">
+                    <i data-lucide="eye" style="width:14px;height:14px;"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-success"
+                    data-bs-toggle="modal"
+                    data-bs-target="#returnBookModal"
+                    data-return-url="{{ url_for('circulation.process_return', issue_id=tx.id) }}"
+                    data-book-title="{{ tx.book.title }}"
+                    data-student-name="{{ tx.student.user.full_name }}"
+                    data-txn-code="{{ tx.transaction_code }}"
+                    data-fine-estimate="{{ '%.2f'|format(fine_due) }}"
+                  >
+                    Return Book
+                  </button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagination.pages > 1 %}
+      <div class="admin-panel-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} overdue)</span>
+        <nav aria-label="Overdue pagination">
+          <ul class="pagination pagination-sm mb-0">
+            <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.overdue_books', page=pagination.prev_num, q=search, sort=selected_sort, per_page=per_page) }}">Previous</a>
+            </li>
+            {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+              {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                  <a class="page-link" href="{{ url_for('circulation.overdue_books', page=p, q=search, sort=selected_sort, per_page=per_page) }}">{{ p }}</a>
+                </li>
+              {% else %}
+                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+              {% endif %}
+            {% endfor %}
+            <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+              <a class="page-link" href="{{ url_for('circulation.overdue_books', page=pagination.next_num, q=search, sort=selected_sort, per_page=per_page) }}">Next</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state-box m-3">
+      <div class="empty-state-icon"><i data-lucide="shield-check" style="width:26px;height:26px;"></i></div>
+      <h4 class="h6 fw-semibold text-dark mb-1">No overdue books</h4>
+      <p class="small text-muted mb-0">All currently borrowed books are within their return due dates.</p>
+    </div>
+  {% endif %}
+</section>
+
+<!-- Return Confirmation Modal -->
+<div class="modal fade" id="returnBookModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header border-bottom">
+        <h5 class="modal-title h6 fw-bold">Confirm Overdue Return</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" id="returnBookModalForm" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <div class="modal-body">
+          <p class="small text-dark mb-2">
+            Confirm return of <strong id="returnModalBookTitle">this book</strong> for <strong id="returnModalStudent"></strong> (<code id="returnModalTxn"></code>)?
+          </p>
+          <div id="returnModalFineWarning" class="alert alert-warning small py-2 d-none"></div>
+          <div class="mb-2">
+            <label for="ovModalReturnDate" class="form-label small fw-semibold">Return Date</label>
+            <input type="date" id="ovModalReturnDate" name="return_date" class="form-control form-control-sm" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required>
+          </div>
+        </div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-success">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/circulation.js') }}"></script>
+{% endblock %}

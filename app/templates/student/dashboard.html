@@ -1,138 +1,630 @@
-{% extends "base.html" %}
+{% extends "student/base_student.html" %}
 {% block title %}Student Dashboard — {{ app_name }}{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
-{% endblock %}
+{% block page_title %}Student Dashboard{% endblock %}
 
 {% block content %}
-<div class="dashboard-wrapper">
-  <div class="container">
+<!-- Hero Welcome Banner -->
+<section class="student-hero-banner">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="badge bg-white text-primary fw-semibold">
+          <i data-lucide="graduation-cap" style="width:13px;height:13px;"></i>
+          Student Member
+        </span>
+        <span class="badge bg-info-subtle text-info-emphasis">{{ student.display_student_id }}</span>
+        <span class="badge bg-success-subtle text-success">{{ student.department }}</span>
+      </div>
+      <h2 class="h3 fw-bold mb-1 text-white">Welcome, {{ user.full_name }}</h2>
+      <p class="small student-hero-meta mb-0">
+        Roll: <strong>{{ student.roll_number }}</strong> &bull;
+        Class: <strong>{{ student.academic_year }}</strong> &bull;
+        Borrowing Allowance: <strong>{{ overview.currently_borrowed }} / {{ overview.max_borrow_limit }}</strong> active books
+      </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('student.browse_books') }}" class="btn btn-light btn-sm fw-semibold d-inline-flex align-items-center gap-1">
+        <i data-lucide="search" style="width:15px;height:15px;"></i>
+        Browse Books
+      </a>
+      <a href="{{ url_for('student.borrowing_history') }}" class="btn btn-outline-light btn-sm d-inline-flex align-items-center gap-1">
+        <i data-lucide="history" style="width:15px;height:15px;"></i>
+        My History
+      </a>
+    </div>
+  </div>
+</section>
 
-    <!-- Student Hero Banner -->
-    <div class="dashboard-hero">
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
-        <div>
-          <div class="d-flex align-items-center gap-2 mb-2">
-            <span class="profile-badge badge-role-student">
-              <i data-lucide="graduation-cap" style="width:14px;height:14px;"></i>
-              Student Member
-            </span>
-            <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
-          </div>
-          <h2 class="h3 fw-bold mb-1" style="color:var(--color-primary);">Welcome, {{ user.full_name }}</h2>
-          <div class="d-flex flex-wrap gap-3 text-muted small mt-2">
-            <span>
-              <i data-lucide="badge-check" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
-              Roll: <strong>{{ student.roll_number if student else 'N/A' }}</strong>
-            </span>
-            <span>
-              <i data-lucide="building" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
-              Dept: <strong>{{ student.department if student else 'N/A' }}</strong>
-            </span>
-            <span>
-              <i data-lucide="calendar" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
-              Class: <strong>{{ student.academic_year if student else 'N/A' }}</strong>
-            </span>
-            <span>
-              <i data-lucide="mail" style="width:14px;height:14px;display:inline-block;margin-right:3px;"></i>
-              {{ user.email }}
-            </span>
-          </div>
+<!-- 5 Live KPI Cards -->
+<section class="mb-4" aria-label="Student Borrowing Overview">
+  <div class="row g-3">
+    <div class="col-12 col-sm-6 col-xl">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Total Books Borrowed</span>
+          <span class="stat-metric-icon stat-icon-navy"><i data-lucide="layers" style="width:18px;height:18px;"></i></span>
         </div>
-        <div class="d-flex gap-2">
-          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1">
-            <i data-lucide="log-out" style="width:16px;height:16px;"></i>
-            Sign Out
-          </a>
-        </div>
+        <div class="stat-metric-value">{{ overview.total_borrowed }}</div>
+        <div class="stat-metric-footer">Cumulative loans</div>
       </div>
     </div>
 
-    <!-- Student Features Placeholders (Phase 3+) -->
-    <h4 class="h5 fw-bold mb-3" style="color:var(--color-primary);">My Library Services</h4>
-    <div class="row g-4">
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="book-open" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Currently Borrowed Books
-          </h5>
-          <p class="small text-muted mb-0">
-            View active issued books, return deadlines, and renewal options from your personal dashboard.
-          </p>
+    <div class="col-12 col-sm-6 col-xl">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Currently Borrowed</span>
+          <span class="stat-metric-icon stat-icon-blue"><i data-lucide="book-open" style="width:18px;height:18px;"></i></span>
         </div>
+        <div class="stat-metric-value">{{ overview.currently_borrowed }}</div>
+        <div class="stat-metric-footer">Limit: {{ overview.max_borrow_limit }} book(s)</div>
       </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 3 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="search" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Search &amp; Reserve Books
-          </h5>
-          <p class="small text-muted mb-0">
-            Search library volumes by title, author, or subject, check availability, and place hold requests.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 4 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="clock" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Borrowing History
-          </h5>
-          <p class="small text-muted mb-0">
-            Review past loans, returned books, reading logs, and payment receipts for past overdue fees.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 6 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="sparkles" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            AI Book Recommendations
-          </h5>
-          <p class="small text-muted mb-0">
-            Personalized book suggestions curated based on your department, reading history, and academic interests.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="bell" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Due Date Notifications
-          </h5>
-          <p class="small text-muted mb-0">
-            Automated alerts for return dates, fine warnings, and reservation arrivals.
-          </p>
-        </div>
-      </div>
-
-      <div class="col-md-6 col-lg-4">
-        <div class="dashboard-card-placeholder">
-          <span class="placeholder-badge">Phase 5 &bull; Planned</span>
-          <h5 class="h6 fw-semibold text-dark mb-2">
-            <i data-lucide="user" style="width:18px;height:18px;margin-right:6px;color:var(--color-secondary);"></i>
-            Profile &amp; Settings
-          </h5>
-          <p class="small text-muted mb-0">
-            Update personal contact details, phone number, notification preferences, and change password.
-          </p>
-        </div>
-      </div>
-
     </div>
 
+    <div class="col-12 col-sm-6 col-xl">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Returned Books</span>
+          <span class="stat-metric-icon stat-icon-success"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value">{{ overview.returned_books }}</div>
+        <div class="stat-metric-footer">Completed loans</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Overdue Books</span>
+          <span class="stat-metric-icon stat-icon-danger"><i data-lucide="alert-triangle" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value {% if overview.overdue_books > 0 %}text-danger{% endif %}">{{ overview.overdue_books }}</div>
+        <div class="stat-metric-footer">Past return due date</div>
+      </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl">
+      <div class="stat-metric-card h-100">
+        <div class="stat-metric-header">
+          <span class="stat-metric-label">Outstanding Fines</span>
+          <span class="stat-metric-icon stat-icon-warning"><i data-lucide="receipt" style="width:18px;height:18px;"></i></span>
+        </div>
+        <div class="stat-metric-value {% if overview.outstanding_fines != '0.00' %}text-danger{% endif %}">{{ overview.outstanding_fines }}</div>
+        <div class="stat-metric-footer">Paid to date: {{ overview.total_fines_paid }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Recent Borrowing & Notifications -->
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">My Recent Loans</h3>
+        <a href="{{ url_for('student.borrowing_history') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.74rem;">View All</a>
+      </div>
+      {% if overview.recent_loans %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-3">Tx ID</th>
+                <th>Book Title</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th class="pe-3">Fine</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in overview.recent_loans %}
+                <tr>
+                  <td class="ps-3 fw-semibold"><code>{{ tx.transaction_code }}</code></td>
+                  <td>
+                    <a href="{{ url_for('student.book_detail', book_id=tx.book_id) }}" class="fw-medium text-decoration-none text-dark">{{ tx.book_title }}</a>
+                  </td>
+                  <td class="text-nowrap">{{ tx.due_date }}</td>
+                  <td>
+                    {% if tx.status == 'RETURNED' %}
+                      <span class="badge bg-success-subtle text-success border border-success-subtle">Returned</span>
+                    {% elif tx.status == 'OVERDUE' %}
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Overdue ({{ tx.overdue_days }}d)</span>
+                    {% else %}
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Issued</span>
+                    {% endif %}
+                  </td>
+                  <td class="pe-3 fw-semibold {% if tx.unpaid_fine != '0.00' %}text-danger{% endif %}">{{ tx.fine }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state-box m-3">
+          <div class="empty-state-icon"><i data-lucide="book-open" style="width:24px;height:24px;"></i></div>
+          <h4 class="h6 fw-semibold text-dark mb-1">No books borrowed yet</h4>
+          <p class="small text-muted mb-3">Explore the library catalog to discover available titles.</p>
+          <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-primary">Browse Books</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="admin-panel h-100">
+      <div class="admin-panel-header">
+        <h3 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Notifications</h3>
+        <a href="{{ url_for('student.notifications') }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.74rem;">See All</a>
+      </div>
+      <div class="admin-panel-body">
+        {% if recent_notifications %}
+          <div class="d-flex flex-column gap-2">
+            {% for note in recent_notifications %}
+              <div class="border rounded-3 p-2 bg-light">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge bg-{{ note.category }}-subtle text-{{ note.category }}{% if note.category == 'warning' %} text-dark{% endif %} border">{{ note.badge }}</span>
+                  <span class="text-muted" style="font-size:0.72rem;">{{ note.date_label }}</span>
+                </div>
+                <div class="fw-semibold small text-dark">{{ note.title }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ note.message }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-4 text-muted small">
+            <i data-lucide="bell-off" style="width:22px;height:22px;display:block;margin:0 auto 8px;"></i>
+            No notifications right now. You're all caught up!
+          </div>
+        {% endif %}
+      </div>
+    </div>
   </div>
 </div>
+
+<!-- ═══ AI-Powered Book Recommendations ("Recommended For You") ═══ -->
+<section class="mt-4" aria-label="Recommended For You" id="recommendedForYouSection">
+  <div class="admin-panel">
+    <div class="admin-panel-header flex-wrap gap-2">
+      <div>
+        <h3 class="h6 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--color-primary);">
+          <i data-lucide="sparkles" style="width:18px;height:18px;color:var(--color-secondary);"></i>
+          Recommended For You
+        </h3>
+        <span class="small text-muted">
+          {% if rec_data.has_history %}
+            Personalized via your borrowing history, category affinity &amp; peer patterns
+          {% else %}
+            Smart picks based on your academic profile, reading interests &amp; catalog popularity
+          {% endif %}
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="dashboard-sync-status d-none" id="recLoadingSpinner">
+          <span class="dashboard-spinner" aria-hidden="true"></span>
+          Updating...
+        </span>
+        <button type="button" id="refreshRecBtn" class="btn btn-sm btn-outline-primary py-0 px-2 d-inline-flex align-items-center gap-1" style="font-size:0.75rem;">
+          <i data-lucide="refresh-cw" style="width:12px;height:12px;"></i>
+          Refresh
+        </button>
+        <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:0.75rem;">
+          Browse All
+        </a>
+      </div>
+    </div>
+
+    <div class="admin-panel-body" id="recommendedBooksContainer">
+      {% if rec_data.recommendations %}
+        <div class="row g-3">
+          {% for book in rec_data.recommendations %}
+            <div class="col-12 col-sm-6 col-lg-4">
+              <div class="student-catalog-card">
+                <div class="student-book-cover-wrap" style="height:155px;">
+                  {% if book.cover_image %}
+                    <img src="{{ url_for('static', filename=book.cover_image) }}" alt="Cover of {{ book.title }}">
+                  {% else %}
+                    <div class="text-center text-muted px-3">
+                      <i data-lucide="book-open" style="width:32px;height:32px;opacity:0.6;"></i>
+                    </div>
+                  {% endif %}
+                </div>
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                  <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <span class="badge bg-light text-dark border small">{{ book.category }}</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">
+                      Available ({{ book.available_copies }})
+                    </span>
+                  </div>
+                  <h4 class="h6 fw-bold mb-1 text-dark">{{ book.title }}</h4>
+                  <p class="small text-muted mb-2">{{ book.author }}</p>
+                  <div class="small text-primary bg-primary-subtle rounded-2 px-2 py-1 mb-3">
+                    <i data-lucide="sparkles" style="width:12px;height:12px;display:inline-block;margin-right:3px;"></i>
+                    {{ book.reason }}
+                  </div>
+                  <div class="mt-auto">
+                    <a href="{{ url_for('student.book_detail', book_id=book.id) }}" class="btn btn-sm btn-primary w-100">
+                      View Details
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state-box">
+          <div class="empty-state-icon"><i data-lucide="sparkles" style="width:24px;height:24px;"></i></div>
+          <h4 class="h6 fw-semibold text-dark mb-1">No available recommendations right now</h4>
+          <p class="small text-muted mb-3">Check back soon or explore the complete catalog for upcoming returns.</p>
+          <a href="{{ url_for('student.browse_books') }}" class="btn btn-sm btn-outline-primary">Explore Catalog</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Phase 9.3: My Reading Insights & Personalized Reading Intelligence ═══ -->
+<section class="mt-4" aria-label="My Reading Insights" id="myReadingInsightsSection">
+  <div class="admin-panel mb-4">
+    <div class="admin-panel-header flex-wrap gap-2">
+      <div>
+        <h3 class="h5 fw-bold mb-0 d-flex align-items-center gap-2" style="color:var(--color-primary);">
+          <i data-lucide="bar-chart-3" style="width:20px;height:20px;color:var(--color-secondary);"></i>
+          My Reading Insights
+        </h3>
+        <span class="small text-muted">
+          Personalized reading analytics, monthly completion goals, and live activity history
+        </span>
+      </div>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+        {{ reading_insights.goal.month_label }}
+      </span>
+    </div>
+
+    <div class="admin-panel-body">
+      <!-- Reading Profile Summary Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="border rounded-3 p-3 bg-light h-100">
+            <div class="small text-muted fw-semibold mb-1">Most-Read Category</div>
+            {% if reading_insights.summary.most_read_category %}
+              <div class="fw-bold text-dark fs-6">{{ reading_insights.summary.most_read_category.name }}</div>
+              <div class="small text-primary mt-1">{{ reading_insights.summary.most_read_category.count }} book(s) borrowed</div>
+            {% else %}
+              <div class="fw-semibold text-muted">No borrowing history yet</div>
+              <div class="small text-muted mt-1">Borrow books to discover your top subject</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-lg-4">
+          <div class="border rounded-3 p-3 bg-light h-100">
+            <div class="small text-muted fw-semibold mb-1">Favourite Authors</div>
+            {% if reading_insights.summary.favourite_authors %}
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                {% for a in reading_insights.summary.favourite_authors %}
+                  <span class="badge bg-white text-dark border">
+                    {{ a.name }} ({{ a.count }})
+                  </span>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="fw-semibold text-muted">No author history yet</div>
+              <div class="small text-muted mt-1">Tracked automatically from your loans</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+          <div class="border rounded-3 p-3 bg-light h-100">
+            <div class="small text-muted fw-semibold mb-1">Recent Borrowing Activity (30 Days)</div>
+            <div class="fw-bold text-dark fs-6">{{ reading_insights.summary.recent_activity_count }} event(s)</div>
+            <div class="small text-muted mt-1">
+              {{ reading_insights.summary.total_borrowed }} borrowed &bull;
+              {{ reading_insights.summary.currently_borrowed }} active &bull;
+              {{ reading_insights.summary.total_returned }} returned
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Reading Goal & Milestones -->
+      <div class="row g-4 mb-4" id="readingGoalCard">
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+              <div>
+                <h4 class="h6 fw-bold mb-0" style="color:var(--color-primary);">
+                  Monthly Reading Goal ({{ reading_insights.goal.month_label }})
+                </h4>
+                <p class="small text-muted mb-0">
+                  Progress counts completed (returned) books only — active issued books are excluded.
+                </p>
+              </div>
+              {% if reading_insights.goal.goal_achieved %}
+                <span class="badge bg-success-subtle text-success border border-success-subtle">Goal Achieved</span>
+              {% elif reading_insights.goal.goal_is_set %}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">In Progress</span>
+              {% else %}
+                <span class="badge bg-light text-muted border">Not Set</span>
+              {% endif %}
+            </div>
+
+            {% if reading_insights.goal.goal_is_set %}
+              <div class="d-flex justify-content-between align-items-center small fw-semibold mb-1 mt-3">
+                <span>
+                  Completed: {{ reading_insights.goal.completed_this_month }} / {{ reading_insights.goal.target_books }} book(s)
+                </span>
+                <span class="text-primary">{{ reading_insights.goal.completion_pct }}%</span>
+              </div>
+              <div class="progress mb-2" style="height: 10px;" role="progressbar" aria-valuenow="{{ reading_insights.goal.completion_pct }}" aria-valuemin="0" aria-valuemax="100">
+                <div
+                  class="progress-bar {% if reading_insights.goal.goal_achieved %}bg-success{% else %}bg-primary{% endif %}"
+                  style="width: {{ reading_insights.goal.completion_pct }}%;"
+                ></div>
+              </div>
+              <div class="small text-muted mb-3">
+                {% if reading_insights.goal.goal_achieved %}
+                  Congratulations! You completed your target for {{ reading_insights.goal.month_label }}.
+                {% else %}
+                  {{ reading_insights.goal.remaining_books }} more returned book(s) needed to reach your goal.
+                {% endif %}
+                {% if reading_insights.goal.in_progress_this_month > 0 %}
+                  ({{ reading_insights.goal.in_progress_this_month }} currently borrowed this month awaiting return.)
+                {% endif %}
+              </div>
+            {% else %}
+              <div class="alert alert-light border small mt-3 mb-3">
+                Set a target below to track how many books you complete this month.
+                Returned this month so far: <strong>{{ reading_insights.goal.completed_this_month }}</strong>
+                {% if reading_insights.goal.in_progress_this_month > 0 %}
+                  &bull; Active in progress: <strong>{{ reading_insights.goal.in_progress_this_month }}</strong>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('student.save_reading_goal') }}" class="row g-2 align-items-end">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="col-7 col-sm-8">
+                <label for="monthlyGoalInput" class="form-label small fw-semibold text-muted mb-1">
+                  {% if reading_insights.goal.goal_is_set %}Update Monthly Target (Books){% else %}Set Monthly Target (Books){% endif %}
+                </label>
+                <input
+                  type="number"
+                  id="monthlyGoalInput"
+                  name="target_books"
+                  min="1"
+                  max="50"
+                  required
+                  value="{{ reading_insights.goal.target_books if reading_insights.goal.goal_is_set else 3 }}"
+                  class="form-control form-control-sm form-control-slms"
+                >
+              </div>
+              <div class="col-5 col-sm-4">
+                <button type="submit" class="btn btn-primary btn-sm w-100">
+                  {% if reading_insights.goal.goal_is_set %}Update Goal{% else %}Save Goal{% endif %}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h4 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Borrowing Milestones</h4>
+              <span class="small text-muted fw-semibold">
+                {{ reading_insights.goal.completed_milestones_count }} / {{ reading_insights.goal.total_milestones_count }} Unlocked
+              </span>
+            </div>
+            <div class="d-flex flex-column gap-2">
+              {% for ms in reading_insights.goal.milestones %}
+                <div class="d-flex justify-content-between align-items-center border rounded-2 px-3 py-2 {% if ms.achieved %}bg-success-subtle border-success-subtle{% else %}bg-light{% endif %}">
+                  <div>
+                    <div class="small fw-semibold text-dark">{{ ms.title }}</div>
+                    <div class="text-muted" style="font-size:0.75rem;">{{ ms.description }}</div>
+                  </div>
+                  <span class="badge {% if ms.achieved %}bg-success text-white{% else %}bg-white text-muted border{% endif %}">
+                    {% if ms.achieved %}Completed{% else %}{{ ms.progress }}/{{ ms.target }}{% endif %}
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Reading Analytics Visualizations -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Monthly Borrowing Activity</h4>
+            <div class="reading-chart-box">
+              <canvas id="monthlyBorrowChart" aria-label="Monthly Borrowing Activity Chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Category-Wise Reading Distribution</h4>
+            {% if reading_insights.charts.category_distribution.labels %}
+              <div class="reading-chart-box">
+                <canvas id="categoryDistChart" aria-label="Category Distribution Chart"></canvas>
+              </div>
+            {% else %}
+              <div class="empty-state-box py-4">
+                <p class="small text-muted mb-0">Borrow books from the library to view your category distribution.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Author Preferences</h4>
+            {% if reading_insights.charts.author_preferences.labels %}
+              <div class="reading-chart-box">
+                <canvas id="authorPrefChart" aria-label="Author Preferences Chart"></canvas>
+              </div>
+            {% else %}
+              <div class="empty-state-box py-4">
+                <p class="small text-muted mb-0">Your top authors will appear once you have borrowing history.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-6">
+          <div class="border rounded-3 p-3 h-100 bg-white">
+            <h4 class="h6 fw-bold mb-2" style="color:var(--color-primary);">Reading Activity Over Time</h4>
+            <div class="reading-chart-box">
+              <canvas id="readingOverTimeChart" aria-label="Reading Activity Over Time Chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reading Activity Timeline -->
+      <div class="border rounded-3 p-3 bg-white" id="readingActivityTimeline">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="h6 fw-bold mb-0" style="color:var(--color-primary);">Reading Activity Timeline</h4>
+          <a href="{{ url_for('student.borrowing_history') }}" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.75rem;">Full History</a>
+        </div>
+        {% if reading_insights.timeline %}
+          <div class="reading-timeline">
+            {% for ev in reading_insights.timeline %}
+              <div class="reading-timeline-item">
+                <span class="reading-timeline-dot {% if ev.event_type == 'RETURNED' %}dot-returned{% else %}dot-borrowed{% endif %}"></span>
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-1">
+                  <div>
+                    <span class="badge {% if ev.event_type == 'RETURNED' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %} me-1">
+                      {{ ev.label }}
+                    </span>
+                    <a href="{{ url_for('student.book_detail', book_id=ev.book_id) }}" class="fw-semibold small text-dark text-decoration-none">
+                      {{ ev.book_title }}
+                    </a>
+                    <span class="small text-muted">&mdash; {{ ev.author }} ({{ ev.category }})</span>
+                    <div class="text-muted" style="font-size:0.75rem;">
+                      <code>{{ ev.transaction_code }}</code>{% if ev.detail %} &bull; {{ ev.detail }}{% endif %}
+                    </div>
+                  </div>
+                  <span class="small text-muted text-nowrap fw-medium">{{ ev.date_display }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state-box py-3">
+            <p class="small text-muted mb-0">No borrowing or return events recorded yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script id="readingInsightsChartData" type="application/json">{{ reading_insights.charts | tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/student_reading_insights.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.getElementById("refreshRecBtn");
+    const spinner = document.getElementById("recLoadingSpinner");
+    const container = document.getElementById("recommendedBooksContainer");
+    if (!btn || !container) return;
+
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      if (spinner) spinner.classList.remove("d-none");
+      try {
+        const res = await fetch("{{ url_for('student.api_recommendations') }}?limit=6", {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        });
+        if (!res.ok) throw new Error("Failed");
+        const data = await res.json();
+        const recs = data.recommendations || [];
+        if (!recs.length) {
+          container.innerHTML = `<div class="empty-state-box"><h4 class="h6 fw-semibold text-dark mb-1">No available recommendations right now</h4><p class="small text-muted mb-0">Check back once copies are returned to the library.</p></div>`;
+          return;
+        }
+        const row = document.createElement("div");
+        row.className = "row g-3";
+        for (const book of recs) {
+          const col = document.createElement("div");
+          col.className = "col-12 col-sm-6 col-lg-4";
+
+          const card = document.createElement("div");
+          card.className = "student-catalog-card";
+
+          const coverWrap = document.createElement("div");
+          coverWrap.className = "student-book-cover-wrap";
+          coverWrap.style.height = "155px";
+          if (book.cover_image) {
+            const img = document.createElement("img");
+            img.src = `/static/${encodeURI(book.cover_image)}`;
+            img.alt = "Book cover";
+            coverWrap.appendChild(img);
+          } else {
+            const ph = document.createElement("div");
+            ph.className = "text-center text-muted px-3";
+            const icon = document.createElement("i");
+            icon.setAttribute("data-lucide", "book-open");
+            icon.style.cssText = "width:32px;height:32px;opacity:0.6;";
+            ph.appendChild(icon);
+            coverWrap.appendChild(ph);
+          }
+
+          const body = document.createElement("div");
+          body.className = "p-3 d-flex flex-column flex-grow-1";
+
+          const topRow = document.createElement("div");
+          topRow.className = "d-flex justify-content-between align-items-start gap-2 mb-2";
+          const catBadge = document.createElement("span");
+          catBadge.className = "badge bg-light text-dark border small";
+          catBadge.textContent = book.category;
+          const availBadge = document.createElement("span");
+          availBadge.className = "badge bg-success-subtle text-success border border-success-subtle";
+          availBadge.textContent = `Available (${Number(book.available_copies)})`;
+          topRow.append(catBadge, availBadge);
+
+          const titleEl = document.createElement("h4");
+          titleEl.className = "h6 fw-bold mb-1 text-dark";
+          titleEl.textContent = book.title;
+
+          const authorEl = document.createElement("p");
+          authorEl.className = "small text-muted mb-2";
+          authorEl.textContent = book.author;
+
+          const reasonEl = document.createElement("div");
+          reasonEl.className = "small text-primary bg-primary-subtle rounded-2 px-2 py-1 mb-3";
+          reasonEl.textContent = book.reason;
+
+          const btnWrap = document.createElement("div");
+          btnWrap.className = "mt-auto";
+          const btnLink = document.createElement("a");
+          btnLink.href = `/student/books/${Number(book.id)}`;
+          btnLink.className = "btn btn-sm btn-primary w-100";
+          btnLink.textContent = "View Details";
+          btnWrap.appendChild(btnLink);
+
+          body.append(topRow, titleEl, authorEl, reasonEl, btnWrap);
+          card.append(coverWrap, body);
+          col.appendChild(card);
+          row.appendChild(col);
+        }
+        container.replaceChildren(row);
+        if (typeof lucide !== "undefined") lucide.createIcons();
+      } catch (_) {
+        // Keep current rendered recommendations on transient failure
+      } finally {
+        btn.disabled = false;
+        if (spinner) spinner.classList.add("d-none");
+      }
+    });
+  });
+</script>
 {% endblock %}
